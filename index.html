@@ -265,7 +265,8 @@
       </div>
       <div class="header-actions">
         <a class="btn" href="./scene.html" target="_blank" rel="noopener">Mở Scene Toàn Màn Hình</a>
-        <a class="btn btn-primary" href="https://github.com/abcdef12100/html-video-studio/releases/latest/download/demo-turbo.mp4">Tải MP4 Full HD</a>
+        <a class="btn btn-primary" href="./demo-turbo.mp4" target="_blank" rel="noopener">Xem MP4 Trực Tiếp</a>
+        <a class="btn" href="./demo-turbo.mp4" download="demo-turbo.mp4">Tải MP4 Về Máy</a>
         <a class="btn" href="https://github.com/abcdef12100/html-video-studio" target="_blank" rel="noopener">GitHub Repo</a>
       </div>
     </header>
@@ -300,17 +301,17 @@
       <div class="right-col">
         <section class="card">
           <div class="card-title">
-            <span>Rendered Cloud Output (GitHub Releases CDN)</span>
-            <span class="badge" id="mp4-badge">1080×1920 + Stereo AAC</span>
+            <span>Rendered Cloud Output (GitHub Pages Stream)</span>
+            <span class="badge" id="mp4-badge">1080×1920 • yuv420p • 48kHz AAC</span>
           </div>
 
           <div class="media-split">
             <div>
-              <video class="mp4-player" controls playsinline preload="metadata" poster="./preview.jpg">
-                <source src="https://github.com/abcdef12100/html-video-studio/releases/latest/download/demo-turbo.mp4" type="video/mp4" />
+              <video class="mp4-player" controls playsinline webkit-playsinline preload="metadata" poster="./preview.jpg">
+                <source src="./demo-turbo.mp4" type="video/mp4" />
               </video>
               <p class="meta-note" style="margin-top:8px;">
-                Phát trực tiếp từ GitHub Releases CDN. Nếu trình duyệt chặn redirect cross-site, hãy bấm nút <b>Tải MP4 Full HD</b> ở trên.
+                Phát trực tiếp cùng nguồn GitHub Pages (<code>video/mp4</code>, <code>yuv420p</code>, <code>48kHz AAC</code>, hỗ trợ byte-range 206 trên iOS/Android). Có thể bấm <b>Xem MP4 Trực Tiếp</b> hoặc <b>Tải MP4 Về Máy</b> ở trên.
               </p>
             </div>
             <div>

@@ -278,6 +278,8 @@ async function renderWorker(workerIdx, rangeStart, rangeEnd, cfg) {
         String(cfg.fps),
         "-i",
         "-",
+        "-vf",
+        "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
         "-c:v",
         "libx264",
         "-profile:v",
@@ -286,6 +288,14 @@ async function renderWorker(workerIdx, rangeStart, rangeEnd, cfg) {
         "4.1",
         "-pix_fmt",
         "yuv420p",
+        "-color_range",
+        "tv",
+        "-colorspace",
+        "bt709",
+        "-color_primaries",
+        "bt709",
+        "-color_trc",
+        "bt709",
         "-crf",
         String(cfg.crf),
         "-preset",
@@ -385,7 +395,7 @@ async function main() {
   const outMetrics = process.env.OUT_METRICS || "metrics.json";
   const audioFile = (process.env.AUDIO_FILE || "").trim();
   const jpegQuality = Math.min(100, Math.max(1, Math.round(parsePositiveNumber(process.env.JPEG_QUALITY, 92, "JPEG_QUALITY"))));
-  const crf = Math.round(parseNonNegInt(process.env.CRF, 18, "CRF"));
+  const crf = Math.round(parseNonNegInt(process.env.CRF, 22, "CRF"));
   const preset = (process.env.PRESET || "veryfast").trim();
 
   const title = process.env.TITLE || "";
@@ -476,6 +486,10 @@ async function main() {
       "192k",
       "-af",
       "loudnorm=I=-14:TP=-1:LRA=11",
+      "-ar",
+      "48000",
+      "-ac",
+      "2",
       "-shortest",
       "-movflags",
       "+faststart",
