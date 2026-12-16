@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HTML Video Studio — Cloud Render</title>
+  <style>
+    :root {
+      --bg-deep: #060813;
+      --bg-mid: #0d132b;
+      --cyan: #22d3ee;
+      --purple: #a855f7;
+      --pink: #ec4899;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 20% 18%, rgba(34, 211, 238, 0.16), transparent 45%),
+                  radial-gradient(circle at 82% 76%, rgba(168, 85, 247, 0.22), transparent 50%),
+                  linear-gradient(160deg, var(--bg-deep) 0%, var(--bg-mid) 55%, #070a18 100%);
+      color: var(--text-main);
+      font-family: "DejaVu Sans", "Liberation Sans", "Ubuntu", system-ui, -apple-system, sans-serif;
+    }
+
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    .stage {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      padding: 64px 48px 56px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      box-shadow: 0 0 24px rgba(34, 211, 238, 0.2);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #cffafe;
+    }
+
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 12px var(--cyan);
+    }
+
+    .tag-res {
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: rgba(168, 85, 247, 0.16);
+      border: 1px solid rgba(168, 85, 247, 0.4);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #e9d5ff;
+    }
+
+    .hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 24px;
+      margin: auto 0;
+    }
+
+    .orb-wrap {
+      position: relative;
+      width: 180px;
+      height: 180px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .orb-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.9), rgba(168, 85, 247, 0.9), rgba(236, 72, 153, 0.85)) border-box;
+      -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      box-shadow: 0 0 36px rgba(34, 211, 238, 0.25);
+    }
+
+    .orb-core {
+      width: 124px;
+      height: 124px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, rgba(34, 211, 238, 0.35), rgba(15, 23, 42, 0.92) 72%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 40px rgba(168, 85, 247, 0.32), inset 0 0 24px rgba(34, 211, 238, 0.22);
+    }
+
+    .orb-label {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      background: linear-gradient(90deg, #67e8f9, #e879f9);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .orb-sub {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: #cbd5e1;
+      margin-top: 4px;
+    }
+
+    .eyebrow {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      text-shadow: 0 0 18px rgba(34, 211, 238, 0.45);
+    }
+
+    h1#title {
+      font-size: 56px;
+      line-height: 1.12;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      background: linear-gradient(120deg, #ffffff 10%, #67e8f9 50%, #d8b4fe 92%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 6px 24px rgba(34, 211, 238, 0.22));
+      max-width: 620px;
+      word-break: break-word;
+    }
+
+    p#subtitle {
+      font-size: 24px;
+      line-height: 1.45;
+      font-weight: 500;
+      color: #e2e8f0;
+      max-width: 560px;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      width: 100%;
+      margin-top: 8px;
+    }
+
+    .card {
+      padding: 18px 20px;
+      border-radius: 18px;
+      background: rgba(15, 23, 42, 0.68);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      box-shadow: 0 12px 30px rgba(2, 6, 23, 0.45);
+      text-align: left;
+    }
+
+    .card-k {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+
+    .card-v {
+      font-size: 19px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .eq-wrap {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 8px;
+      height: 68px;
+      width: 100%;
+      padding: 0 16px;
+    }
+
+    .eq-bar {
+      flex: 1;
+      max-width: 16px;
+      min-height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #22d3ee 0%, #a855f7 65%, #ec4899 100%);
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.35);
+    }
+
+    .hud {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 20px 22px;
+      border-radius: 20px;
+      background: rgba(10, 15, 32, 0.8);
+      border: 1px solid rgba(34, 211, 238, 0.26);
+    }
+
+    .hud-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #cbd5e1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-accent {
+      color: var(--cyan);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.18);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #22d3ee, #a855f7, #ec4899);
+      box-shadow: 0 0 16px rgba(34, 211, 238, 0.65);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bg-canvas"></canvas>
+
+  <main class="stage">
+    <header class="top-bar" id="top-bar">
+      <div class="pill">
+        <span class="pulse-dot" id="pulse-dot"></span>
+        <span>HTML &rarr; MP4 &bull; CLOUD RENDER</span>
+      </div>
+      <div class="tag-res" id="tag-res">720&times;1280 &bull; 30FPS</div>
+    </header>
+
+    <section class="hero">
+      <div class="orb-wrap" id="orb-wrap">
+        <div class="orb-ring" id="orb-ring"></div>
+        <div class="orb-core" id="orb-core">
+          <div class="orb-label">HTML5</div>
+          <div class="orb-sub">ACTIONS CI</div>
+        </div>
+      </div>
+
+      <div class="eyebrow" id="eyebrow">AI BRAIN &times; GITHUB HANDS</div>
+      <h1 id="title">AI BRAIN &times; GITHUB HANDS</h1>
+      <p id="subtitle">HTML &rarr; MP4 Cloud Render &bull; Mượt chuẩn từng khung hình</p>
+
+      <div class="cards" id="cards">
+        <div class="card">
+          <div class="card-k">Bộ não thiết kế</div>
+          <div class="card-v">HTML / CSS / Canvas</div>
+        </div>
+        <div class="card">
+          <div class="card-k">Tay chân render</div>
+          <div class="card-v">GitHub Actions &bull; FFmpeg</div>
+        </div>
+      </div>
+
+      <div class="eq-wrap" id="eq-wrap"></div>
+    </section>
+
+    <footer class="hud">
+      <div class="hud-row">
+        <span class="hud-accent" id="status-text">RENDERING DETERMINISTIC FRAMES</span>
+        <span id="frame-readout">FRAME 000 / 150 &bull; 0.00s</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+      <div class="hud-row" style="font-size: 13px; color: #94a3b8;">
+        <span>ZERO LOCAL CPU LOAD</span>
+        <span id="pct-readout">0%</span>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const customTitle = params.get("title");
+      const customSubtitle = params.get("subtitle");
+      const isHeadless = params.get("headless") === "1";
+
+      const titleEl = document.getElementById("title");
+      const subtitleEl = document.getElementById("subtitle");
+      const tagResEl = document.getElementById("tag-res");
+      const topBarEl = document.getElementById("top-bar");
+      const orbWrapEl = document.getElementById("orb-wrap");
+      const orbRingEl = document.getElementById("orb-ring");
+      const orbCoreEl = document.getElementById("orb-core");
+      const eyebrowEl = document.getElementById("eyebrow");
+      const cardsEl = document.getElementById("cards");
+      const eqWrapEl = document.getElementById("eq-wrap");
+      const progressFillEl = document.getElementById("progress-fill");
+      const frameReadoutEl = document.getElementById("frame-readout");
+      const pctReadoutEl = document.getElementById("pct-readout");
+      const pulseDotEl = document.getElementById("pulse-dot");
+
+      if (customTitle && customTitle.trim()) {
+        titleEl.textContent = customTitle.trim();
+      }
+      if (customSubtitle && customSubtitle.trim()) {
+        subtitleEl.textContent = customSubtitle.trim();
+      }
+
+      // Build deterministic equalizer bars
+      const BAR_COUNT = 24;
+      const bars = [];
+      for (let i = 0; i < BAR_COUNT; i++) {
+        const bar = document.createElement("div");
+        bar.className = "eq-bar";
+        eqWrapEl.appendChild(bar);
+        bars.push(bar);
+      }
+
+      // Deterministic PRNG (Mulberry32) for particle field
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      const rng = mulberry32(20261216);
+      const PARTICLE_COUNT = 54;
+      const particles = Array.from({ length: PARTICLE_COUNT }, (_, idx) => ({
+        x0: rng(),
+        y0: rng(),
+        vx: (rng() - 0.5) * 0.04,
+        vy: -0.03 - rng() * 0.06,
+        radius: 1.5 + rng() * 3.2,
+        phase: rng() * Math.PI * 2,
+        color: idx % 3 === 0 ? "#22d3ee" : idx % 3 === 1 ? "#a855f7" : "#ec4899"
+      }));
+
+      const canvas = document.getElementById("bg-canvas");
+      const ctx = canvas.getContext("2d");
+
+      function easeOutCubic(x) {
+        const c = Math.max(0, Math.min(1, x));
+        return 1 - Math.pow(1 - c, 3);
+      }
+
+      function drawCanvas(t, progress, width, height) {
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+        }
+
+        ctx.clearRect(0, 0, width, height);
+
+        // Perspective grid lines
+        ctx.save();
+        const horizon = height * 0.42;
+        const gridScroll = (t * 0.45) % 1;
+        ctx.strokeStyle = "rgba(34, 211, 238, 0.11)";
+        ctx.lineWidth = 1;
+
+        for (let i = -8; i <= 8; i++) {
+          const xTop = width * 0.5 + i * (width * 0.035);
+          const xBottom = width * 0.5 + i * (width * 0.24);
+          ctx.beginPath();
+          ctx.moveTo(xTop, horizon);
+          ctx.lineTo(xBottom, height);
+          ctx.stroke();
+        }
+
+        for (let row = 0; row < 12; row++) {
+          const frac = ((row + gridScroll) / 12);
+          const y = horizon + Math.pow(frac, 1.85) * (height - horizon);
+          ctx.strokeStyle = `rgba(168, 85, 247, ${(0.04 + frac * 0.16).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(width, y);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Central glowing aura rings behind orb
+        const cx = width * 0.5;
+        const cy = height * 0.305;
+        for (let r = 0; r < 3; r++) {
+          const phase = (progress * 1.5 + r * 0.33) % 1;
+          const radius = 85 + phase * 220;
+          const alpha = (1 - phase) * 0.22;
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+          ctx.strokeStyle = r % 2 === 0 ? `rgba(34, 211, 238, ${alpha.toFixed(3)})` : `rgba(168, 85, 247, ${alpha.toFixed(3)})`;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        // Deterministic floating particles
+        for (const p of particles) {
+          const px = (((p.x0 + p.vx * t) % 1) + 1) % 1 * width;
+          const py = (((p.y0 + p.vy * t) % 1) + 1) % 1 * height;
+          const twinkle = 0.45 + 0.55 * Math.sin(t * 3.2 + p.phase);
+          ctx.save();
+          ctx.globalAlpha = 0.25 + twinkle * 0.6;
+          ctx.fillStyle = p.color;
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          ctx.arc(px, py, p.radius * (0.8 + 0.3 * twinkle), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      window.__renderFrame = function (frame, fps, totalFrames) {
+        const safeFps = Math.max(1, Number(fps) || 30);
+        const safeTotal = Math.max(1, Number(totalFrames) || 150);
+        const f = Math.max(0, Math.min(safeTotal - 1, Number(frame) || 0));
+        const t = f / safeFps;
+        const denom = Math.max(1, safeTotal - 1);
+        const progress = f / denom;
+
+        const w = window.innerWidth || 720;
+        const h = window.innerHeight || 1280;
+
+        tagResEl.textContent = `${w}\u00d7${h} \u2022 ${safeFps}FPS`;
+        drawCanvas(t, progress, w, h);
+
+        // Staggered entrance animations (completed within first 1.2s)
+        const enterTop = easeOutCubic(t / 0.4);
+        const enterOrb = easeOutCubic((t - 0.05) / 0.5);
+        const enterTitle = easeOutCubic((t - 0.15) / 0.55);
+        const enterSub = easeOutCubic((t - 0.28) / 0.55);
+        const enterCards = easeOutCubic((t - 0.4) / 0.55);
+
+        topBarEl.style.opacity = enterTop.toFixed(3);
+        topBarEl.style.transform = `translateY(${((1 - enterTop) * -18).toFixed(2)}px)`;
+
+        const floatY = Math.sin(t * 2.6) * 7;
+        orbWrapEl.style.opacity = enterOrb.toFixed(3);
+        orbWrapEl.style.transform = `translateY(${(((1 - enterOrb) * 24) + floatY).toFixed(2)}px) scale(${(0.85 + 0.15 * enterOrb).toFixed(3)})`;
+        orbRingEl.style.transform = `rotate(${(t * 72).toFixed(2)}deg)`;
+        const coreScale = 1 + 0.03 * Math.sin(t * 4.2);
+        orbCoreEl.style.transform = `scale(${coreScale.toFixed(4)})`;
+
+        eyebrowEl.style.opacity = enterTitle.toFixed(3);
+        titleEl.style.opacity = enterTitle.toFixed(3);
+        titleEl.style.transform = `translateY(${((1 - enterTitle) * 28).toFixed(2)}px)`;
+
+        subtitleEl.style.opacity = enterSub.toFixed(3);
+        subtitleEl.style.transform = `translateY(${((1 - enterSub) * 22).toFixed(2)}px)`;
+
+        cardsEl.style.opacity = enterCards.toFixed(3);
+        cardsEl.style.transform = `translateY(${((1 - enterCards) * 20).toFixed(2)}px)`;
+
+        // Equalizer bars wave
+        for (let i = 0; i < bars.length; i++) {
+          const wave =
+            0.5 +
+            0.35 * Math.sin(t * 7.5 + i * 0.55) +
+            0.15 * Math.cos(t * 11.2 - i * 0.9);
+          const barH = Math.max(10, Math.min(64, Math.round(12 + wave * 48)));
+          bars[i].style.height = `${barH}px`;
+          bars[i].style.opacity = (0.65 + 0.35 * wave).toFixed(3);
+        }
+
+        // Pulse indicator & HUD
+        const dotScale = 0.85 + 0.35 * (0.5 + 0.5 * Math.sin(t * 8));
+        pulseDotEl.style.transform = `scale(${dotScale.toFixed(3)})`;
+
+        const pct = Math.round(progress * 100);
+        progressFillEl.style.width = `${(progress * 100).toFixed(2)}%`;
+        const padFrame = String(f + 1).padStart(3, "0");
+        const padTotal = String(safeTotal).padStart(3, "0");
+        frameReadoutEl.textContent = `FRAME ${padFrame} / ${padTotal} \u2022 ${t.toFixed(2)}s`;
+        pctReadoutEl.textContent = `${pct}%`;
+
+        return true;
+      };
+
+      // Initialize frame 0 immediately
+      window.__renderFrame(0, 30, 150);
+
+      // Auto-play in normal interactive browser preview unless headless=1
+      if (!isHeadless) {
+        const fps = 30;
+        const totalFrames = 150;
+        const start = performance.now();
+        function loop(now) {
+          const elapsed = (now - start) / 1000;
+          const frame = Math.floor((elapsed * fps) % totalFrames);
+          window.__renderFrame(frame, fps, totalFrames);
+          requestAnimationFrame(loop);
+        }
+        requestAnimationFrame(loop);
+      }
+    })();
+  </script>
+</body>
+</html>

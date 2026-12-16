@@ -1,0 +1,97 @@
+name: Render HTML to MP4
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      title:
+        description: "Main title text"
+        required: false
+        default: "AI BRAIN × GITHUB HANDS"
+      subtitle:
+        description: "Subtitle text"
+        required: false
+        default: "HTML → MP4 Cloud Render • Mượt chuẩn từng khung hình"
+      duration:
+        description: "Duration in seconds"
+        required: false
+        default: "5"
+      fps:
+        description: "Frames per second"
+        required: false
+        default: "30"
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Verify Chrome and FFmpeg
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            echo "ffmpeg missing, installing..."
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          fi
+          ffmpeg -version | head -n 2
+          CHROME_BIN=""
+          for bin in /usr/bin/google-chrome /usr/bin/chromium-browser /usr/bin/chromium; do
+            if [ -x "$bin" ]; then
+              CHROME_BIN="$bin"
+              break
+            fi
+          done
+          if [ -z "$CHROME_BIN" ]; then
+            echo "ERROR: No Chrome/Chromium binary found on runner" >&2
+            exit 1
+          fi
+          echo "Using Chrome: $CHROME_BIN ($("$CHROME_BIN" --version))"
+          echo "CHROME_PATH=$CHROME_BIN" >> "$GITHUB_ENV"
+
+      - name: Install playwright-core
+        run: npm install --no-save playwright-core
+
+      - name: Render HTML scene to MP4
+        env:
+          WIDTH: "720"
+          HEIGHT: "1280"
+          TITLE: ${{ inputs.title || 'AI BRAIN × GITHUB HANDS' }}
+          SUBTITLE: ${{ inputs.subtitle || 'HTML → MP4 Cloud Render • Mượt chuẩn từng khung hình' }}
+          DURATION: ${{ inputs.duration || '5' }}
+          FPS: ${{ inputs.fps || '30' }}
+        run: node render.mjs
+
+      - name: Verify output MP4 and preview PNG
+        run: |
+          ls -lh output.mp4 preview.png
+          SIZE=$(wc -c < output.mp4)
+          if [ "$SIZE" -le 10240 ]; then
+            echo "ERROR: output.mp4 too small ($SIZE bytes)" >&2
+            exit 1
+          fi
+          if [ ! -s preview.png ]; then
+            echo "ERROR: preview.png missing or empty" >&2
+            exit 1
+          fi
+          ffprobe -v error -show_format -show_streams output.mp4
+
+      - name: Upload rendered artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendered-video
+          path: |
+            output.mp4
+            preview.png
+          retention-days: 7
