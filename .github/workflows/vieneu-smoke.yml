@@ -1,4 +1,4 @@
-name: VieNeu CPU smoke test
+name: VieNeu cached runtime benchmark
 on:
   push:
     branches: [vieneu-voice-worker]
@@ -9,24 +9,88 @@ permissions:
   contents: read
 jobs:
   smoke:
+    outputs:
+      runtime_hit: ${{ steps.runtime.outputs.cache-hit }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
+        id: py
         with:
-          python-version: '3.11'
+          python-version: '3.11.18'
+      - uses: actions/cache@v4
+        id: runtime
+        with:
+          path: .vieneu-runtime
+          key: vieneu-runtime-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.py.outputs.python-version }}
       - uses: actions/cache@v4
         with:
           path: ~/.cache/huggingface
           key: vieneu-v3turbo-smoke-v1
-      - run: python -m pip install 'vieneu==3.8.7' 'tokenizers==0.22.2'
-      - name: Install FFmpeg
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - run: python vieneu-worker/voice.py --request vieneu-worker/sample.json --output outputs/test
+      - name: Build runtime only on cache miss
+        if: steps.runtime.outputs.cache-hit != 'true'
+        run: |
+          python -m pip install --target .vieneu-runtime 'vieneu==3.8.7' 'tokenizers==0.22.2' 'imageio-ffmpeg==0.6.0'
+      - name: Activate cached runtime and bundled FFmpeg
+        shell: bash
+        run: |
+          export PYTHONPATH="$GITHUB_WORKSPACE/.vieneu-runtime"
+          mkdir -p "$RUNNER_TEMP/vieneu-bin"
+          ffmpeg_bin="$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')"
+          ln -sf "$ffmpeg_bin" "$RUNNER_TEMP/vieneu-bin/ffmpeg"
+          "$RUNNER_TEMP/vieneu-bin/ffmpeg" -version
+          echo "PYTHONPATH=$PYTHONPATH" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/vieneu-bin" >> "$GITHUB_PATH"
+      - name: Synthesize benchmark
+        run: |
+          /usr/bin/time -p python vieneu-worker/voice.py --request vieneu-worker/sample.json --output outputs/test
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: vieneu-smoke-audio
+          name: vieneu-${{ github.job }}-audio
+          path: outputs/test/
+          retention-days: 7
+  warm:
+    needs: smoke
+    if: needs.smoke.outputs.runtime_hit != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        id: py
+        with:
+          python-version: '3.11.18'
+      - uses: actions/cache@v4
+        id: runtime
+        with:
+          path: .vieneu-runtime
+          key: vieneu-runtime-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.py.outputs.python-version }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: vieneu-v3turbo-smoke-v1
+      - name: Build runtime only on cache miss
+        if: steps.runtime.outputs.cache-hit != 'true'
+        run: |
+          python -m pip install --target .vieneu-runtime 'vieneu==3.8.7' 'tokenizers==0.22.2' 'imageio-ffmpeg==0.6.0'
+      - name: Activate cached runtime and bundled FFmpeg
+        shell: bash
+        run: |
+          export PYTHONPATH="$GITHUB_WORKSPACE/.vieneu-runtime"
+          mkdir -p "$RUNNER_TEMP/vieneu-bin"
+          ffmpeg_bin="$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')"
+          ln -sf "$ffmpeg_bin" "$RUNNER_TEMP/vieneu-bin/ffmpeg"
+          "$RUNNER_TEMP/vieneu-bin/ffmpeg" -version
+          echo "PYTHONPATH=$PYTHONPATH" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/vieneu-bin" >> "$GITHUB_PATH"
+      - name: Synthesize benchmark
+        run: |
+          /usr/bin/time -p python vieneu-worker/voice.py --request vieneu-worker/sample.json --output outputs/test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vieneu-${{ github.job }}-audio
           path: outputs/test/
           retention-days: 7
