@@ -1,0 +1,29 @@
+name: VieNeu CPU smoke test
+on:
+  push:
+    branches: [vieneu-voice-worker]
+    paths:
+      - 'vieneu-worker/**'
+      - '.github/workflows/vieneu-smoke.yml'
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: vieneu-v3turbo-smoke-v1
+      - run: python -m pip install vieneu
+      - run: python vieneu-worker/voice.py --request vieneu-worker/sample.json --output outputs/test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vieneu-smoke-audio
+          path: outputs/test/
+          retention-days: 7
