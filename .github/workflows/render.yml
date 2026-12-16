@@ -1,4 +1,4 @@
-name: Render HTML to MP4
+name: Render HTML Video Studio
 
 on:
   push:
@@ -6,35 +6,61 @@ on:
       - main
   workflow_dispatch:
     inputs:
+      mode:
+        description: "Render mode"
+        type: choice
+        options:
+          - benchmark
+          - fast
+          - matrix
+        default: "benchmark"
       title:
-        description: "Main title text"
+        description: "Hero title text"
         required: false
-        default: "AI BRAIN × GITHUB HANDS"
+        default: "NÃO AI × TAY CHÂN GITHUB"
       subtitle:
-        description: "Subtitle text"
+        description: "Hero subtitle text"
         required: false
-        default: "HTML → MP4 Cloud Render • Mượt chuẩn từng khung hình"
+        default: "Biến Code HTML thành Video Full HD trên Cloud"
       duration:
         description: "Duration in seconds"
         required: false
-        default: "5"
+        default: "15"
       fps:
         description: "Frames per second"
         required: false
         default: "30"
+      width:
+        description: "Video width"
+        required: false
+        default: "1080"
+      height:
+        description: "Video height"
+        required: false
+        default: "1920"
 
 permissions:
-  contents: read
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: html-video-render-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  render:
+  render_single:
+    if: github.event_name == 'push' || inputs.mode != 'matrix'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - name: Record job start timestamp
+        run: echo "JOB_START_MS=$(date +%s%3N)" >> "$GITHUB_ENV"
+
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -42,7 +68,6 @@ jobs:
       - name: Verify Chrome and FFmpeg
         run: |
           if ! command -v ffmpeg >/dev/null 2>&1; then
-            echo "ffmpeg missing, installing..."
             sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           fi
           ffmpeg -version | head -n 2
@@ -54,44 +79,378 @@ jobs:
             fi
           done
           if [ -z "$CHROME_BIN" ]; then
-            echo "ERROR: No Chrome/Chromium binary found on runner" >&2
+            echo "ERROR: No Chrome/Chromium binary found" >&2
             exit 1
           fi
           echo "Using Chrome: $CHROME_BIN ($("$CHROME_BIN" --version))"
           echo "CHROME_PATH=$CHROME_BIN" >> "$GITHUB_ENV"
 
-      - name: Install playwright-core
-        run: npm install --no-save playwright-core
-
-      - name: Render HTML scene to MP4
+      - name: Generate beat-synced stereo audio
         env:
-          WIDTH: "720"
-          HEIGHT: "1280"
-          TITLE: ${{ inputs.title || 'AI BRAIN × GITHUB HANDS' }}
-          SUBTITLE: ${{ inputs.subtitle || 'HTML → MP4 Cloud Render • Mượt chuẩn từng khung hình' }}
-          DURATION: ${{ inputs.duration || '5' }}
+          DURATION: ${{ inputs.duration || '15' }}
+          OUT: audio.wav
+        run: node audio.mjs
+
+      - name: Render Full HD MP4 (Multi-Worker Native CDP)
+        env:
+          WIDTH: ${{ inputs.width || '1080' }}
+          HEIGHT: ${{ inputs.height || '1920' }}
           FPS: ${{ inputs.fps || '30' }}
+          DURATION: ${{ inputs.duration || '15' }}
+          TITLE: ${{ inputs.title || 'NÃO AI × TAY CHÂN GITHUB' }}
+          SUBTITLE: ${{ inputs.subtitle || 'Biến Code HTML thành Video Full HD trên Cloud' }}
+          AUDIO_FILE: audio.wav
+          OUT_VIDEO: demo-turbo.mp4
+          OUT_METRICS: metrics-single.json
         run: node render.mjs
 
-      - name: Verify output MP4 and preview PNG
+      - name: Generate 2x2 storyboard and run QC checks
+        env:
+          FPS: ${{ inputs.fps || '30' }}
+          DURATION: ${{ inputs.duration || '15' }}
         run: |
-          ls -lh output.mp4 preview.png
-          SIZE=$(wc -c < output.mp4)
-          if [ "$SIZE" -le 10240 ]; then
-            echo "ERROR: output.mp4 too small ($SIZE bytes)" >&2
-            exit 1
-          fi
-          if [ ! -s preview.png ]; then
-            echo "ERROR: preview.png missing or empty" >&2
-            exit 1
-          fi
-          ffprobe -v error -show_format -show_streams output.mp4
+          node - <<'NODE'
+          import { execSync } from "node:child_process";
+          import fs from "node:fs";
+          const total = Math.max(4, Math.round((Number(process.env.DURATION) || 15) * (Number(process.env.FPS) || 30)));
+          const f1 = Math.min(total - 1, Math.round(total * 0.10));
+          const f2 = Math.min(total - 1, Math.round(total * 0.30));
+          const f3 = Math.min(total - 1, Math.round(total * 0.52));
+          const f4 = Math.min(total - 1, Math.round(total * 0.77));
+          const vf = `select='eq(n,${f1})+eq(n,${f2})+eq(n,${f3})+eq(n,${f4})',scale=360:-1,tile=2x2`;
+          execSync(`ffmpeg -y -i demo-turbo.mp4 -vf "${vf}" -frames:v 1 -q:v 3 storyboard.jpg`, { stdio: "inherit" });
+          if (!fs.existsSync("preview.jpg")) {
+            const fm = Math.floor(total / 2);
+            execSync(`ffmpeg -y -i demo-turbo.mp4 -vf "select='eq(n,${fm})'" -frames:v 1 -q:v 3 preview.jpg`, { stdio: "inherit" });
+          }
+          NODE
 
-      - name: Upload rendered artifacts
+          ls -lh demo-turbo.mp4 preview.jpg storyboard.jpg
+          SIZE=$(wc -c < demo-turbo.mp4)
+          if [ "$SIZE" -le 50000 ]; then
+            echo "ERROR: demo-turbo.mp4 unexpectedly small ($SIZE bytes)" >&2
+            exit 1
+          fi
+
+          PROBE=$(ffprobe -v error -show_format -show_streams demo-turbo.mp4)
+          echo "$PROBE"
+          echo "$PROBE" | grep -q "codec_name=h264"
+          echo "$PROBE" | grep -q "codec_name=aac"
+
+          ffmpeg -v info -i demo-turbo.mp4 -vf "blackdetect=d=0.5:pix_th=0.10" -an -f null - 2> blackdetect.log
+          if grep -q "black_start" blackdetect.log; then
+            echo "ERROR: Unexpected black segment detected:" >&2
+            cat blackdetect.log >&2
+            exit 1
+          fi
+          echo "QC passed: H.264 + AAC verified, zero black segments."
+
+          JOB_END_MS=$(date +%s%3N)
+          JOB_WALL_MS=$((JOB_END_MS - JOB_START_MS))
+          node -e "
+            const fs = require('fs');
+            const m = JSON.parse(fs.readFileSync('metrics-single.json', 'utf8'));
+            m.jobWallMs = ${JOB_WALL_MS};
+            fs.writeFileSync('metrics-single.json', JSON.stringify(m, null, 2) + '\n');
+          "
+          cat metrics-single.json
+
+      - name: Upload single-runner artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: rendered-video
+          name: video-single
           path: |
-            output.mp4
-            preview.png
+            demo-turbo.mp4
+            preview.jpg
+            storyboard.jpg
+            metrics-single.json
           retention-days: 7
+
+  render_matrix_shard:
+    if: github.event_name == 'workflow_dispatch' && (inputs.mode == 'benchmark' || inputs.mode == 'matrix')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Verify Chrome and FFmpeg
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          fi
+          CHROME_BIN=""
+          for bin in /usr/bin/google-chrome /usr/bin/chromium-browser /usr/bin/chromium; do
+            if [ -x "$bin" ]; then
+              CHROME_BIN="$bin"
+              break
+            fi
+          done
+          [ -n "$CHROME_BIN" ] || { echo "No Chrome binary"; exit 1; }
+          echo "CHROME_PATH=$CHROME_BIN" >> "$GITHUB_ENV"
+
+      - name: Render shard ${{ matrix.shard }}/4
+        env:
+          WIDTH: ${{ inputs.width || '1080' }}
+          HEIGHT: ${{ inputs.height || '1920' }}
+          FPS: ${{ inputs.fps || '30' }}
+          DURATION: ${{ inputs.duration || '15' }}
+          TITLE: ${{ inputs.title || 'NÃO AI × TAY CHÂN GITHUB' }}
+          SUBTITLE: ${{ inputs.subtitle || 'Biến Code HTML thành Video Full HD trên Cloud' }}
+          SHARD_INDEX: ${{ matrix.shard }}
+          SHARD_TOTAL: "4"
+          OUT_VIDEO: shard_${{ matrix.shard }}.mp4
+          OUT_METRICS: metrics-shard-${{ matrix.shard }}.json
+        run: node render.mjs
+
+      - name: Upload shard artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.shard }}
+          path: |
+            shard_${{ matrix.shard }}.mp4
+            metrics-shard-${{ matrix.shard }}.json
+            preview*.jpg
+          retention-days: 3
+
+  stitch_matrix:
+    needs: render_matrix_shard
+    if: needs.render_matrix_shard.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Verify FFmpeg
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          fi
+
+      - name: Download all 4 shard artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: shard-*
+          merge-multiple: true
+
+      - name: Generate audio and stitch matrix shards
+        env:
+          DURATION: ${{ inputs.duration || '15' }}
+          FPS: ${{ inputs.fps || '30' }}
+        run: |
+          STITCH_START=$(date +%s%3N)
+          DURATION="$DURATION" OUT=audio.wav node audio.mjs
+          printf "file '%s'\n" "$(pwd)/shard_0.mp4" "$(pwd)/shard_1.mp4" "$(pwd)/shard_2.mp4" "$(pwd)/shard_3.mp4" > concat_matrix.txt
+          ffmpeg -y -f concat -safe 0 -i concat_matrix.txt -i audio.wav \
+            -c:v copy -c:a aac -b:a 192k -af "loudnorm=I=-14:TP=-1:LRA=11" \
+            -shortest -movflags +faststart demo-matrix.mp4
+          STITCH_END=$(date +%s%3N)
+          STITCH_MS=$((STITCH_END - STITCH_START))
+
+          PROBE=$(ffprobe -v error -show_format -show_streams demo-matrix.mp4)
+          echo "$PROBE"
+          echo "$PROBE" | grep -q "codec_name=h264"
+          echo "$PROBE" | grep -q "codec_name=aac"
+
+          STITCH_MS="$STITCH_MS" node - <<'NODE'
+          import { execSync } from "node:child_process";
+          import fs from "node:fs";
+          const shards = [0, 1, 2, 3].map((i) => JSON.parse(fs.readFileSync(`metrics-shard-${i}.json`, "utf8")));
+          const minStart = Math.min(...shards.map((s) => Date.parse(s.startedAt)));
+          const maxEnd = Math.max(...shards.map((s) => Date.parse(s.finishedAt)));
+          const distributedRenderMs = maxEnd - minStart;
+          const totalFrames = shards.reduce((sum, s) => sum + s.framesRendered, 0);
+          const stitchMs = Number(process.env.STITCH_MS) || 0;
+          const endToEndWallMs = Date.now() - minStart;
+          const effectiveFps = Number((totalFrames / Math.max(0.001, distributedRenderMs / 1000)).toFixed(2));
+          const outputBytes = fs.statSync("demo-matrix.mp4").size;
+
+          const metrics = {
+            width: shards[0].width,
+            height: shards[0].height,
+            fps: shards[0].fps,
+            duration: shards[0].duration,
+            totalFrames,
+            shards: 4,
+            workersPerRunner: shards[0].workers,
+            totalWorkers: shards.reduce((sum, s) => sum + s.workers, 0),
+            distributedRenderMs,
+            stitchMs,
+            totalMs: distributedRenderMs + stitchMs,
+            endToEndWallMs,
+            effectiveFps,
+            outputBytes,
+          };
+          fs.writeFileSync("metrics-matrix.json", JSON.stringify(metrics, null, 2) + "\n");
+
+          if (!fs.existsSync("preview.jpg")) {
+            const fm = Math.floor(totalFrames / 2);
+            execSync(`ffmpeg -y -i demo-matrix.mp4 -vf "select='eq(n,${fm})'" -frames:v 1 -q:v 3 preview.jpg`, { stdio: "inherit" });
+          }
+          if (!fs.existsSync("storyboard.jpg")) {
+            const f1 = Math.min(totalFrames - 1, Math.round(totalFrames * 0.10));
+            const f2 = Math.min(totalFrames - 1, Math.round(totalFrames * 0.30));
+            const f3 = Math.min(totalFrames - 1, Math.round(totalFrames * 0.52));
+            const f4 = Math.min(totalFrames - 1, Math.round(totalFrames * 0.77));
+            execSync(`ffmpeg -y -i demo-matrix.mp4 -vf "select='eq(n,${f1})+eq(n,${f2})+eq(n,${f3})+eq(n,${f4})',scale=360:-1,tile=2x2" -frames:v 1 -q:v 3 storyboard.jpg`, { stdio: "inherit" });
+          }
+          NODE
+          cat metrics-matrix.json
+
+      - name: Upload matrix artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-matrix
+          path: |
+            demo-matrix.mp4
+            metrics-matrix.json
+            preview.jpg
+            storyboard.jpg
+          retention-days: 7
+
+  publish:
+    needs: [render_single, stitch_matrix]
+    if: always() && !cancelled() && (needs.render_single.result != 'failure' && needs.stitch_matrix.result != 'failure') && (needs.render_single.result == 'success' || needs.stitch_matrix.result == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Download single-runner output
+        if: needs.render_single.result == 'success'
+        uses: actions/download-artifact@v4
+        with:
+          name: video-single
+          path: artifacts
+
+      - name: Download matrix output
+        if: needs.stitch_matrix.result == 'success'
+        uses: actions/download-artifact@v4
+        with:
+          name: video-matrix
+          path: artifacts
+
+      - name: Build benchmark.json, Release notes, and Job Summary
+        run: |
+          mkdir -p release_assets _site
+          node - <<'NODE'
+          import fs from "node:fs";
+          import path from "node:path";
+
+          const readJson = (p) => (fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, "utf8")) : null);
+          const single = readJson("artifacts/metrics-single.json");
+          const matrix = readJson("artifacts/metrics-matrix.json");
+
+          const benchmark = {
+            runId: process.env.GITHUB_RUN_ID,
+            generatedAt: new Date().toISOString(),
+            baselineV1: {
+              resolution: "720×1280",
+              durationSec: 5,
+              fps: 30,
+              renderSec: 36.71,
+              jobWallSec: 59,
+              effectiveFps: 4.09,
+              sizeBytes: 638945,
+              notes: "Playwright single-worker, silent",
+            },
+            singleRunner: single,
+            matrixRunner: matrix,
+          };
+
+          fs.writeFileSync("benchmark.json", JSON.stringify(benchmark, null, 2) + "\n");
+
+          if (fs.existsSync("artifacts/demo-turbo.mp4")) {
+            fs.copyFileSync("artifacts/demo-turbo.mp4", "release_assets/demo-turbo.mp4");
+          } else if (fs.existsSync("artifacts/demo-matrix.mp4")) {
+            fs.copyFileSync("artifacts/demo-matrix.mp4", "release_assets/demo-turbo.mp4");
+          }
+          if (fs.existsSync("artifacts/demo-matrix.mp4")) {
+            fs.copyFileSync("artifacts/demo-matrix.mp4", "release_assets/demo-matrix.mp4");
+          }
+          fs.copyFileSync("artifacts/preview.jpg", "release_assets/preview.jpg");
+          fs.copyFileSync("artifacts/storyboard.jpg", "release_assets/storyboard.jpg");
+          fs.copyFileSync("benchmark.json", "release_assets/benchmark.json");
+
+          fs.copyFileSync("index.html", "_site/index.html");
+          fs.copyFileSync("scene.html", "_site/scene.html");
+          fs.copyFileSync("artifacts/preview.jpg", "_site/preview.jpg");
+          fs.copyFileSync("artifacts/storyboard.jpg", "_site/storyboard.jpg");
+          fs.copyFileSync("benchmark.json", "_site/benchmark.json");
+
+          const lines = [
+            "## HTML Video Studio — Speed Benchmark Report",
+            "",
+            "| Engine | Resolution & Audio | Workers | Render Stage | Effective Speed | Job Wall Time | Output Size |",
+            "|---|---|---:|---:|---:|---:|---:|",
+            `| v1 Playwright Baseline | 720×1280 • 5s (Silent) | 1×1 | 36.71s | 4.09 fps | 59s | 0.61 MB |`,
+          ];
+          if (single) {
+            lines.push(
+              `| **v2 Native CDP Turbo (1 Runner)** | ${single.width}×${single.height} • ${single.duration}s + Stereo AAC | ${single.cpus} vCPU × ${single.workers} | ${(single.renderMs / 1000).toFixed(2)}s | **${single.effectiveFps} fps** | ${((single.jobWallMs || single.totalMs) / 1000).toFixed(1)}s | ${(single.outputBytes / (1024 * 1024)).toFixed(2)} MB |`
+            );
+          }
+          if (matrix) {
+            lines.push(
+              `| **v2 Distributed Matrix (4 Runners)** | ${matrix.width}×${matrix.height} • ${matrix.duration}s + Stereo AAC | 4 × ${matrix.workersPerRunner} (${matrix.totalWorkers}w) | ${(matrix.distributedRenderMs / 1000).toFixed(2)}s | **${matrix.effectiveFps} fps** | ${(matrix.endToEndWallMs / 1000).toFixed(1)}s | ${(matrix.outputBytes / (1024 * 1024)).toFixed(2)} MB |`
+            );
+          }
+          lines.push(
+            "",
+            `- **GitHub Pages Live Studio:** https://abcdef12100.github.io/html-video-studio/`,
+            `- **Direct MP4 CDN:** https://github.com/abcdef12100/html-video-studio/releases/latest/download/demo-turbo.mp4`
+          );
+
+          const md = lines.join("\n") + "\n";
+          fs.writeFileSync("release_notes.md", md);
+          if (process.env.GITHUB_STEP_SUMMARY) {
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
+          }
+          NODE
+
+      - name: Publish GitHub Release with latest CDN links
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="render-${{ github.run_id }}"
+          gh release create "$TAG" release_assets/* \
+            --latest \
+            --title "Render #${{ github.run_id }} (${{ inputs.width || '1080' }}x${{ inputs.height || '1920' }} @ ${{ inputs.duration || '15' }}s)" \
+            --notes-file release_notes.md
+
+      - name: Setup GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "_site"
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

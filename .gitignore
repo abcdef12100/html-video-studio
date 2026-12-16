@@ -1,0 +1,10 @@
+out/
+_site/
+*.mp4
+*.wav
+preview.*
+storyboard.*
+benchmark.json
+metrics-*.json
+concat.txt
+node_modules/

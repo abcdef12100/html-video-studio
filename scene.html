@@ -3,16 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HTML Video Studio — Cloud Render</title>
+  <title>HTML Video Studio — 5-Act Cinema Demo</title>
   <style>
     :root {
-      --bg-deep: #060813;
-      --bg-mid: #0d132b;
+      --bg-0: #040712;
+      --bg-1: #090f26;
       --cyan: #22d3ee;
-      --purple: #a855f7;
+      --blue: #38bdf8;
+      --violet: #a855f7;
       --pink: #ec4899;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
+      --emerald: #34d399;
+      --text: #f8fafc;
+      --muted: #94a3b8;
     }
 
     * {
@@ -25,352 +27,889 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: radial-gradient(circle at 20% 18%, rgba(34, 211, 238, 0.16), transparent 45%),
-                  radial-gradient(circle at 82% 76%, rgba(168, 85, 247, 0.22), transparent 50%),
-                  linear-gradient(160deg, var(--bg-deep) 0%, var(--bg-mid) 55%, #070a18 100%);
-      color: var(--text-main);
+      background: #03050d;
+      color: var(--text);
       font-family: "DejaVu Sans", "Liberation Sans", "Ubuntu", system-ui, -apple-system, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #viewport {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #040712;
+    }
+
+    #stage {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      flex: none;
+      overflow: hidden;
+      transform-origin: center center;
+      background: linear-gradient(165deg, #040712 0%, #091026 52%, #050814 100%);
     }
 
     #bg-canvas {
-      position: fixed;
+      position: absolute;
       inset: 0;
-      width: 100%;
-      height: 100%;
+      width: 1080px;
+      height: 1920px;
       display: block;
       z-index: 1;
     }
 
-    .stage {
-      position: relative;
+    .vignette {
+      position: absolute;
+      inset: 0;
       z-index: 2;
-      width: 100%;
-      height: 100%;
-      padding: 64px 48px 56px;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse at center, transparent 52%, rgba(2, 4, 12, 0.72) 100%),
+        repeating-linear-gradient(
+          to bottom,
+          rgba(255, 255, 255, 0.015) 0px,
+          rgba(255, 255, 255, 0.015) 1px,
+          transparent 1px,
+          transparent 4px
+        );
+    }
+
+    .chrome {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      padding: 64px 64px 60px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      pointer-events: none;
     }
 
+    /* Top Chrome */
     .top-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 20px;
     }
 
-    .pill {
+    .brand-pill {
       display: inline-flex;
       align-items: center;
-      gap: 10px;
-      padding: 10px 18px;
+      gap: 14px;
+      padding: 14px 24px;
       border-radius: 999px;
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid rgba(34, 211, 238, 0.45);
-      box-shadow: 0 0 24px rgba(34, 211, 238, 0.2);
-      font-size: 16px;
-      font-weight: 700;
+      background: rgba(10, 16, 36, 0.78);
+      border: 1.5px solid rgba(34, 211, 238, 0.48);
+      box-shadow: 0 0 36px rgba(34, 211, 238, 0.22);
+      font-size: 21px;
+      font-weight: 800;
       letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: #cffafe;
+      color: #e0f2fe;
     }
 
-    .pulse-dot {
-      width: 10px;
-      height: 10px;
+    .live-dot {
+      width: 14px;
+      height: 14px;
       border-radius: 50%;
       background: var(--cyan);
-      box-shadow: 0 0 12px var(--cyan);
+      box-shadow: 0 0 18px var(--cyan);
     }
 
-    .tag-res {
-      padding: 8px 14px;
-      border-radius: 10px;
+    .act-badge {
+      color: #67e8f9;
+      font-weight: 700;
+      padding-left: 12px;
+      border-left: 1.5px solid rgba(148, 163, 184, 0.3);
+    }
+
+    .spec-pill {
+      padding: 14px 22px;
+      border-radius: 16px;
       background: rgba(168, 85, 247, 0.16);
-      border: 1px solid rgba(168, 85, 247, 0.4);
-      font-size: 14px;
+      border: 1.5px solid rgba(168, 85, 247, 0.45);
+      font-size: 19px;
       font-weight: 700;
       letter-spacing: 0.06em;
-      color: #e9d5ff;
+      color: #f3e8ff;
+      font-variant-numeric: tabular-nums;
     }
 
-    .hero {
+    /* Act Stage Container */
+    .acts-layer {
+      position: relative;
+      flex: 1;
+      width: 100%;
+    }
+
+    .act {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    /* Act 1 */
+    .act1-wrap {
+      margin-top: 390px;
       display: flex;
       flex-direction: column;
       align-items: center;
       text-align: center;
-      gap: 24px;
-      margin: auto 0;
+      gap: 28px;
+      width: 100%;
     }
 
-    .orb-wrap {
-      position: relative;
-      width: 180px;
-      height: 180px;
-      display: flex;
+    .eyebrow-chip {
+      display: inline-flex;
       align-items: center;
-      justify-content: center;
-    }
-
-    .orb-ring {
-      position: absolute;
-      inset: 0;
-      border-radius: 50%;
-      border: 2px solid transparent;
-      background: linear-gradient(135deg, rgba(34, 211, 238, 0.9), rgba(168, 85, 247, 0.9), rgba(236, 72, 153, 0.85)) border-box;
-      -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
-      -webkit-mask-composite: xor;
-      mask-composite: exclude;
-      box-shadow: 0 0 36px rgba(34, 211, 238, 0.25);
-    }
-
-    .orb-core {
-      width: 124px;
-      height: 124px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 30%, rgba(34, 211, 238, 0.35), rgba(15, 23, 42, 0.92) 72%);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 0 40px rgba(168, 85, 247, 0.32), inset 0 0 24px rgba(34, 211, 238, 0.22);
-    }
-
-    .orb-label {
-      font-size: 26px;
+      gap: 10px;
+      padding: 12px 26px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.14);
+      border: 1.5px solid rgba(34, 211, 238, 0.48);
+      font-size: 24px;
       font-weight: 800;
-      letter-spacing: 0.04em;
-      background: linear-gradient(90deg, #67e8f9, #e879f9);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    .orb-sub {
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.14em;
-      color: #cbd5e1;
-      margin-top: 4px;
-    }
-
-    .eyebrow {
-      font-size: 17px;
-      font-weight: 700;
       letter-spacing: 0.16em;
+      color: #67e8f9;
       text-transform: uppercase;
-      color: var(--cyan);
-      text-shadow: 0 0 18px rgba(34, 211, 238, 0.45);
     }
 
-    h1#title {
-      font-size: 56px;
-      line-height: 1.12;
+    .hero-title {
+      font-size: 86px;
+      line-height: 1.08;
       font-weight: 900;
       letter-spacing: -0.02em;
-      background: linear-gradient(120deg, #ffffff 10%, #67e8f9 50%, #d8b4fe 92%);
+      max-width: 940px;
+      background: linear-gradient(120deg, #ffffff 8%, #67e8f9 48%, #d8b4fe 85%, #f472b6 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 6px 24px rgba(34, 211, 238, 0.22));
-      max-width: 620px;
+      filter: drop-shadow(0 10px 36px rgba(34, 211, 238, 0.25));
       word-break: break-word;
     }
 
-    p#subtitle {
-      font-size: 24px;
-      line-height: 1.45;
-      font-weight: 500;
+    .hero-sub {
+      font-size: 36px;
+      line-height: 1.42;
+      font-weight: 600;
       color: #e2e8f0;
-      max-width: 560px;
+      max-width: 840px;
     }
 
-    .cards {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
-      width: 100%;
-      margin-top: 8px;
+    .micro-chips {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 14px;
     }
 
-    .card {
-      padding: 18px 20px;
-      border-radius: 18px;
-      background: rgba(15, 23, 42, 0.68);
-      border: 1px solid rgba(148, 163, 184, 0.2);
-      box-shadow: 0 12px 30px rgba(2, 6, 23, 0.45);
-      text-align: left;
-    }
-
-    .card-k {
-      font-size: 13px;
+    .micro-chip {
+      padding: 14px 24px;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1.5px solid rgba(148, 163, 184, 0.28);
+      font-size: 22px;
       font-weight: 700;
-      letter-spacing: 0.1em;
+      color: #cbd5e1;
+    }
+
+    /* Section header shared for Acts 2, 3, 4 */
+    .sec-head {
+      text-align: center;
+      margin-bottom: 42px;
+      margin-top: 180px;
+    }
+
+    .sec-kicker {
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
       text-transform: uppercase;
       color: var(--cyan);
+      margin-bottom: 14px;
+    }
+
+    .sec-title {
+      font-size: 64px;
+      line-height: 1.12;
+      font-weight: 900;
+      background: linear-gradient(110deg, #ffffff 20%, #a5f3fc 65%, #e9d5ff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .sec-sub {
+      font-size: 30px;
+      color: #cbd5e1;
+      margin-top: 14px;
+      font-weight: 500;
+    }
+
+    /* Act 2 Pipeline */
+    .pipeline-wrap {
+      position: relative;
+      width: 920px;
+      display: flex;
+      flex-direction: column;
+      gap: 34px;
+    }
+
+    .pipe-svg {
+      position: absolute;
+      left: 62px;
+      top: 72px;
+      width: 60px;
+      height: 540px;
+      z-index: 0;
+    }
+
+    .pipe-node {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 34px 36px;
+      border-radius: 28px;
+      background: rgba(12, 19, 42, 0.84);
+      border: 1.5px solid rgba(56, 189, 248, 0.34);
+      box-shadow: 0 20px 50px rgba(2, 6, 23, 0.6);
+    }
+
+    .pipe-left {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+    }
+
+    .pipe-num {
+      width: 72px;
+      height: 72px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.25), rgba(168, 85, 247, 0.32));
+      border: 1.5px solid rgba(34, 211, 238, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      font-weight: 900;
+      color: #ecfeff;
+      flex: none;
+    }
+
+    .pipe-title {
+      font-size: 32px;
+      font-weight: 800;
+      color: #f8fafc;
+      margin-bottom: 8px;
+    }
+
+    .pipe-desc {
+      font-size: 24px;
+      color: #cbd5e1;
+      line-height: 1.35;
+    }
+
+    .pipe-badge {
+      padding: 12px 20px;
+      border-radius: 14px;
+      background: rgba(34, 211, 238, 0.14);
+      border: 1.5px solid rgba(34, 211, 238, 0.45);
+      font-size: 22px;
+      font-weight: 800;
+      color: #67e8f9;
+      white-space: nowrap;
+    }
+
+    /* Act 3 Benchmark */
+    .bench-card {
+      width: 920px;
+      padding: 38px 40px;
+      border-radius: 30px;
+      background: rgba(11, 17, 39, 0.86);
+      border: 1.5px solid rgba(34, 211, 238, 0.38);
+      box-shadow: 0 24px 60px rgba(2, 6, 23, 0.68);
+      display: flex;
+      flex-direction: column;
+      gap: 30px;
+    }
+
+    .bench-row {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .bench-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 25px;
+      font-weight: 700;
+    }
+
+    .bench-label {
+      color: #f1f5f9;
+    }
+
+    .bench-val {
+      color: var(--cyan);
+      font-variant-numeric: tabular-nums;
+      font-size: 24px;
+    }
+
+    .bench-track {
+      width: 100%;
+      height: 26px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.15);
+      overflow: hidden;
+      padding: 3px;
+    }
+
+    .bench-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+    }
+
+    .bar-v1 {
+      background: linear-gradient(90deg, #64748b, #94a3b8);
+    }
+
+    .bar-turbo {
+      background: linear-gradient(90deg, #22d3ee, #38bdf8);
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.55);
+    }
+
+    .bar-matrix {
+      background: linear-gradient(90deg, #22d3ee, #a855f7, #ec4899);
+      box-shadow: 0 0 26px rgba(168, 85, 247, 0.65);
+    }
+
+    .pill-row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      width: 920px;
+      margin-top: 26px;
+    }
+
+    .stat-pill {
+      padding: 22px 18px;
+      border-radius: 22px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1.5px solid rgba(168, 85, 247, 0.35);
+      text-align: center;
+    }
+
+    .stat-k {
+      font-size: 32px;
+      font-weight: 900;
+      color: #67e8f9;
       margin-bottom: 6px;
     }
 
-    .card-v {
-      font-size: 19px;
-      font-weight: 700;
-      color: #f8fafc;
+    .stat-v {
+      font-size: 20px;
+      font-weight: 600;
+      color: #cbd5e1;
     }
 
-    .eq-wrap {
+    .eq-stage {
+      width: 920px;
+      height: 120px;
+      margin-top: 28px;
       display: flex;
       align-items: flex-end;
-      justify-content: center;
-      gap: 8px;
-      height: 68px;
-      width: 100%;
-      padding: 0 16px;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 18px 24px;
+      border-radius: 24px;
+      background: rgba(10, 16, 36, 0.72);
+      border: 1px solid rgba(34, 211, 238, 0.22);
     }
 
-    .eq-bar {
+    .eq-col {
       flex: 1;
-      max-width: 16px;
-      min-height: 8px;
+      min-height: 10px;
       border-radius: 999px;
       background: linear-gradient(180deg, #22d3ee 0%, #a855f7 65%, #ec4899 100%);
-      box-shadow: 0 0 14px rgba(34, 211, 238, 0.35);
     }
 
-    .hud {
+    /* Act 4 Grid */
+    .stack-grid {
+      width: 920px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 26px;
+    }
+
+    .stack-card {
+      padding: 36px 32px;
+      border-radius: 28px;
+      background: rgba(12, 19, 42, 0.85);
+      border: 1.5px solid rgba(148, 163, 184, 0.28);
+      box-shadow: 0 22px 50px rgba(2, 6, 23, 0.6);
       display: flex;
       flex-direction: column;
-      gap: 14px;
-      padding: 20px 22px;
+      gap: 16px;
+    }
+
+    .stack-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 64px;
+      height: 64px;
+      border-radius: 18px;
+      font-size: 26px;
+      font-weight: 900;
+    }
+
+    .si-cyan { background: rgba(34, 211, 238, 0.18); border: 1.5px solid rgba(34, 211, 238, 0.55); color: #67e8f9; }
+    .si-purple { background: rgba(168, 85, 247, 0.2); border: 1.5px solid rgba(168, 85, 247, 0.55); color: #e9d5ff; }
+    .si-pink { background: rgba(236, 72, 153, 0.18); border: 1.5px solid rgba(236, 72, 153, 0.55); color: #fbcfe8; }
+    .si-emerald { background: rgba(52, 211, 153, 0.18); border: 1.5px solid rgba(52, 211, 153, 0.55); color: #a7f3d0; }
+
+    .stack-name {
+      font-size: 32px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .stack-desc {
+      font-size: 24px;
+      line-height: 1.4;
+      color: #cbd5e1;
+    }
+
+    .stack-tag {
+      margin-top: auto;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      text-transform: uppercase;
+    }
+
+    /* Act 5 Finale */
+    .act5-wrap {
+      margin-top: 380px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 28px;
+    }
+
+    .finale-badge {
+      padding: 14px 30px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.16);
+      border: 1.5px solid rgba(52, 211, 153, 0.55);
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      color: #a7f3d0;
+    }
+
+    .finale-title {
+      font-size: 92px;
+      line-height: 1.06;
+      font-weight: 900;
+      background: linear-gradient(125deg, #ffffff 10%, #67e8f9 45%, #d8b4fe 80%, #f472b6 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 12px 42px rgba(168, 85, 247, 0.35));
+    }
+
+    .finale-tagline {
+      font-size: 34px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #e2e8f0;
+    }
+
+    .repo-pill {
+      margin-top: 10px;
+      padding: 20px 36px;
       border-radius: 20px;
-      background: rgba(10, 15, 32, 0.8);
-      border: 1px solid rgba(34, 211, 238, 0.26);
+      background: rgba(15, 23, 42, 0.85);
+      border: 1.5px solid rgba(34, 211, 238, 0.5);
+      box-shadow: 0 0 40px rgba(34, 211, 238, 0.25);
+      font-size: 27px;
+      font-weight: 800;
+      color: #67e8f9;
+      letter-spacing: 0.02em;
+    }
+
+    /* Bottom HUD */
+    .hud {
+      padding: 28px 34px;
+      border-radius: 26px;
+      background: rgba(8, 13, 30, 0.86);
+      border: 1.5px solid rgba(34, 211, 238, 0.32);
+      box-shadow: 0 20px 50px rgba(2, 6, 23, 0.7);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .hud-acts {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .hud-step {
+      padding: 10px 8px;
+      border-radius: 12px;
+      text-align: center;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      background: rgba(148, 163, 184, 0.1);
+      color: #94a3b8;
+      border: 1px solid rgba(148, 163, 184, 0.15);
+    }
+
+    .hud-step.active {
+      background: rgba(34, 211, 238, 0.2);
+      color: #ecfeff;
+      border-color: rgba(34, 211, 238, 0.65);
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.25);
     }
 
     .hud-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 15px;
+      font-size: 22px;
       font-weight: 700;
-      letter-spacing: 0.05em;
-      color: #cbd5e1;
+      color: #e2e8f0;
       font-variant-numeric: tabular-nums;
     }
 
-    .hud-accent {
+    .hud-cyan {
       color: var(--cyan);
     }
 
-    .progress-track {
+    .prog-track {
       width: 100%;
-      height: 10px;
+      height: 14px;
       border-radius: 999px;
       background: rgba(148, 163, 184, 0.18);
       overflow: hidden;
     }
 
-    .progress-fill {
+    .prog-fill {
       width: 0%;
       height: 100%;
       border-radius: 999px;
       background: linear-gradient(90deg, #22d3ee, #a855f7, #ec4899);
-      box-shadow: 0 0 16px rgba(34, 211, 238, 0.65);
+      box-shadow: 0 0 20px rgba(34, 211, 238, 0.6);
     }
   </style>
 </head>
 <body>
-  <canvas id="bg-canvas"></canvas>
+  <div id="viewport">
+    <div id="stage">
+      <canvas id="bg-canvas" width="1080" height="1920"></canvas>
+      <div class="vignette"></div>
 
-  <main class="stage">
-    <header class="top-bar" id="top-bar">
-      <div class="pill">
-        <span class="pulse-dot" id="pulse-dot"></span>
-        <span>HTML &rarr; MP4 &bull; CLOUD RENDER</span>
-      </div>
-      <div class="tag-res" id="tag-res">720&times;1280 &bull; 30FPS</div>
-    </header>
+      <div class="chrome">
+        <header class="top-bar">
+          <div class="brand-pill">
+            <span class="live-dot" id="live-dot"></span>
+            <span>HTML VIDEO STUDIO</span>
+            <span class="act-badge" id="act-label">ACT 01/05</span>
+          </div>
+          <div class="spec-pill" id="spec-pill">1080&times;1920 &bull; 30FPS &bull; 120 BPM</div>
+        </header>
 
-    <section class="hero">
-      <div class="orb-wrap" id="orb-wrap">
-        <div class="orb-ring" id="orb-ring"></div>
-        <div class="orb-core" id="orb-core">
-          <div class="orb-label">HTML5</div>
-          <div class="orb-sub">ACTIONS CI</div>
-        </div>
-      </div>
+        <main class="acts-layer">
+          <!-- ACT 1: HERO HOOK -->
+          <section class="act" id="act-1">
+            <div class="act1-wrap">
+              <div class="eyebrow-chip" id="a1-chip">AI BRAIN &times; GITHUB HANDS</div>
+              <h1 class="hero-title" id="hero-title">NÃO AI &times; TAY CHÂN GITHUB</h1>
+              <p class="hero-sub" id="hero-sub">Biến Code HTML thành Video Full HD trên Cloud</p>
+              <div class="micro-chips" id="a1-chips">
+                <div class="micro-chip">1080&times;1920 FULL HD</div>
+                <div class="micro-chip">0% TẢI MÁY LOCAL</div>
+                <div class="micro-chip">STEREO 120 BPM</div>
+              </div>
+            </div>
+          </section>
 
-      <div class="eyebrow" id="eyebrow">AI BRAIN &times; GITHUB HANDS</div>
-      <h1 id="title">AI BRAIN &times; GITHUB HANDS</h1>
-      <p id="subtitle">HTML &rarr; MP4 Cloud Render &bull; Mượt chuẩn từng khung hình</p>
+          <!-- ACT 2: ARCHITECTURE PIPELINE -->
+          <section class="act" id="act-2">
+            <div class="sec-head" id="a2-head">
+              <div class="sec-kicker">KIẾN TRÚC LIỀN MẠCH</div>
+              <h2 class="sec-title">Từ 1 Lệnh Đến MP4</h2>
+              <p class="sec-sub">Kết nối tự động từ não thiết kế sang cloud render</p>
+            </div>
 
-      <div class="cards" id="cards">
-        <div class="card">
-          <div class="card-k">Bộ não thiết kế</div>
-          <div class="card-v">HTML / CSS / Canvas</div>
-        </div>
-        <div class="card">
-          <div class="card-k">Tay chân render</div>
-          <div class="card-v">GitHub Actions &bull; FFmpeg</div>
-        </div>
-      </div>
+            <div class="pipeline-wrap">
+              <svg class="pipe-svg" viewBox="0 0 60 540" fill="none">
+                <path d="M30 10 L30 530" stroke="rgba(56,189,248,0.28)" stroke-width="4" stroke-dasharray="10 10" />
+                <circle id="pkt-1" cx="30" cy="80" r="9" fill="#22d3ee" />
+                <circle id="pkt-2" cx="30" cy="300" r="9" fill="#a855f7" />
+              </svg>
 
-      <div class="eq-wrap" id="eq-wrap"></div>
-    </section>
+              <div class="pipe-node" id="pipe-1">
+                <div class="pipe-left">
+                  <div class="pipe-num">01</div>
+                  <div>
+                    <div class="pipe-title">BỘ NÃO AI</div>
+                    <div class="pipe-desc">Code HTML5, 3D Canvas &amp; Stereo Synth thuần JS</div>
+                  </div>
+                </div>
+                <div class="pipe-badge">0 CDN</div>
+              </div>
 
-    <footer class="hud">
-      <div class="hud-row">
-        <span class="hud-accent" id="status-text">RENDERING DETERMINISTIC FRAMES</span>
-        <span id="frame-readout">FRAME 000 / 150 &bull; 0.00s</span>
+              <div class="pipe-node" id="pipe-2">
+                <div class="pipe-left">
+                  <div class="pipe-num">02</div>
+                  <div>
+                    <div class="pipe-title">GIT PUSH 1 CHẠM</div>
+                    <div class="pipe-desc">Đẩy thẳng lên GitHub &bull; 0% CPU máy local</div>
+                  </div>
+                </div>
+                <div class="pipe-badge">&lt; 1s</div>
+              </div>
+
+              <div class="pipe-node" id="pipe-3">
+                <div class="pipe-left">
+                  <div class="pipe-num">03</div>
+                  <div>
+                    <div class="pipe-title">GITHUB ACTIONS CLOUD</div>
+                    <div class="pipe-desc">Chrome Native CDP song song + FFmpeg H.264</div>
+                  </div>
+                </div>
+                <div class="pipe-badge">4&times; CPU</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ACT 3: TURBO BENCHMARK & WAVEFORM -->
+          <section class="act" id="act-3">
+            <div class="sec-head" id="a3-head">
+              <div class="sec-kicker">TỐC ĐỘ TỐI ĐA</div>
+              <h2 class="sec-title">Turbo Render Engine</h2>
+              <p class="sec-sub">Không Playwright &bull; Không npm install &bull; Đa luồng</p>
+            </div>
+
+            <div class="bench-card" id="a3-card">
+              <div class="bench-row">
+                <div class="bench-meta">
+                  <span class="bench-label">v1 Playwright Đơn Luồng (720p)</span>
+                  <span class="bench-val">4.1 fps &bull; 36.7s</span>
+                </div>
+                <div class="bench-track"><div class="bench-bar bar-v1" id="bar-v1"></div></div>
+              </div>
+
+              <div class="bench-row">
+                <div class="bench-meta">
+                  <span class="bench-label">v2 Native CDP Đa Luồng (4 Core)</span>
+                  <span class="bench-val">1080p Song Song</span>
+                </div>
+                <div class="bench-track"><div class="bench-bar bar-turbo" id="bar-turbo"></div></div>
+              </div>
+
+              <div class="bench-row">
+                <div class="bench-meta">
+                  <span class="bench-label">v2 Matrix 4 Máy (16 Workers)</span>
+                  <span class="bench-val">4&times; Cloud Runner</span>
+                </div>
+                <div class="bench-track"><div class="bench-bar bar-matrix" id="bar-matrix"></div></div>
+              </div>
+            </div>
+
+            <div class="pill-row-3" id="a3-pills">
+              <div class="stat-pill">
+                <div class="stat-k">0 MB</div>
+                <div class="stat-v">npm install</div>
+              </div>
+              <div class="stat-pill">
+                <div class="stat-k">CDP WS</div>
+                <div class="stat-v">Native Node 22</div>
+              </div>
+              <div class="stat-pill">
+                <div class="stat-k">120 BPM</div>
+                <div class="stat-v">Stereo WAV + AAC</div>
+              </div>
+            </div>
+
+            <div class="eq-stage" id="eq-stage"></div>
+          </section>
+
+          <!-- ACT 4: FREE GITHUB ECOSYSTEM -->
+          <section class="act" id="act-4">
+            <div class="sec-head" id="a4-head">
+              <div class="sec-kicker">HỆ SINH THÁI FREE 100%</div>
+              <h2 class="sec-title">Full Vũ Khí GitHub</h2>
+              <p class="sec-sub">Khai thác tối đa tài nguyên miễn phí hợp lệ</p>
+            </div>
+
+            <div class="stack-grid">
+              <div class="stack-card" id="sc-1">
+                <div class="stack-icon si-cyan">CI</div>
+                <div class="stack-name">GitHub Actions</div>
+                <div class="stack-desc">Public 4-vCPU runner không giới hạn phút chạy &amp; Matrix 4 máy song song.</div>
+                <div class="stack-tag">Unlimited Compute</div>
+              </div>
+
+              <div class="stack-card" id="sc-2">
+                <div class="stack-icon si-purple">PG</div>
+                <div class="stack-name">GitHub Pages</div>
+                <div class="stack-desc">Host giao diện HTML tương tác xem trước &amp; bảng đo tốc độ live.</div>
+                <div class="stack-tag">Live Studio Web</div>
+              </div>
+
+              <div class="stack-card" id="sc-3">
+                <div class="stack-icon si-pink">RL</div>
+                <div class="stack-name">GitHub Releases</div>
+                <div class="stack-desc">Lưu trữ MP4 &amp; Storyboard kèm link tải trực tiếp CDN vĩnh viễn.</div>
+                <div class="stack-tag">Direct CDN MP4</div>
+              </div>
+
+              <div class="stack-card" id="sc-4">
+                <div class="stack-icon si-emerald">QC</div>
+                <div class="stack-name">Job Summary &amp; QC</div>
+                <div class="stack-desc">Tự kiểm ffprobe, blackdetect và xuất bảng benchmark sau mỗi lần chạy.</div>
+                <div class="stack-tag">Zero Blind Spot</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ACT 5: FINALE -->
+          <section class="act" id="act-5">
+            <div class="act5-wrap" id="a5-wrap">
+              <div class="finale-badge">READY TO RENDER</div>
+              <h2 class="finale-title">HTML VIDEO<br/>STUDIO</h2>
+              <p class="finale-tagline">100% CODE &bull; 100% CLOUD &bull; 0% TẢI MÁY</p>
+              <div class="repo-pill">github.com/abcdef12100/html-video-studio</div>
+            </div>
+          </section>
+        </main>
+
+        <footer class="hud">
+          <div class="hud-acts">
+            <div class="hud-step" id="hs-1">01 HOOK</div>
+            <div class="hud-step" id="hs-2">02 PIPE</div>
+            <div class="hud-step" id="hs-3">03 TURBO</div>
+            <div class="hud-step" id="hs-4">04 STACK</div>
+            <div class="hud-step" id="hs-5">05 DONE</div>
+          </div>
+          <div class="hud-row">
+            <span class="hud-cyan" id="hud-status">DETERMINISTIC 3D CANVAS + AUDIO SYNC</span>
+            <span id="hud-frame">FRAME 001 / 450 &bull; 00.00s</span>
+          </div>
+          <div class="prog-track">
+            <div class="prog-fill" id="prog-fill"></div>
+          </div>
+        </footer>
       </div>
-      <div class="progress-track">
-        <div class="progress-fill" id="progress-fill"></div>
-      </div>
-      <div class="hud-row" style="font-size: 13px; color: #94a3b8;">
-        <span>ZERO LOCAL CPU LOAD</span>
-        <span id="pct-readout">0%</span>
-      </div>
-    </footer>
-  </main>
+    </div>
+  </div>
 
   <script>
     (function () {
+      const W = 1080;
+      const H = 1920;
       const params = new URLSearchParams(window.location.search);
-      const customTitle = params.get("title");
-      const customSubtitle = params.get("subtitle");
       const isHeadless = params.get("headless") === "1";
+      const customTitle = params.get("title");
+      const customSub = params.get("subtitle");
+      const defaultDur = Math.max(1, Number(params.get("dur")) || 15);
+      const defaultFps = Math.max(1, Number(params.get("fps")) || 30);
 
-      const titleEl = document.getElementById("title");
-      const subtitleEl = document.getElementById("subtitle");
-      const tagResEl = document.getElementById("tag-res");
-      const topBarEl = document.getElementById("top-bar");
-      const orbWrapEl = document.getElementById("orb-wrap");
-      const orbRingEl = document.getElementById("orb-ring");
-      const orbCoreEl = document.getElementById("orb-core");
-      const eyebrowEl = document.getElementById("eyebrow");
-      const cardsEl = document.getElementById("cards");
-      const eqWrapEl = document.getElementById("eq-wrap");
-      const progressFillEl = document.getElementById("progress-fill");
-      const frameReadoutEl = document.getElementById("frame-readout");
-      const pctReadoutEl = document.getElementById("pct-readout");
-      const pulseDotEl = document.getElementById("pulse-dot");
+      const stage = document.getElementById("stage");
+      const canvas = document.getElementById("bg-canvas");
+      const ctx = canvas.getContext("2d");
 
-      if (customTitle && customTitle.trim()) {
-        titleEl.textContent = customTitle.trim();
+      const heroTitleEl = document.getElementById("hero-title");
+      const heroSubEl = document.getElementById("hero-sub");
+      if (customTitle && customTitle.trim()) heroTitleEl.textContent = customTitle.trim();
+      if (customSub && customSub.trim()) heroSubEl.textContent = customSub.trim();
+
+      const specPill = document.getElementById("spec-pill");
+      const actLabel = document.getElementById("act-label");
+      const liveDot = document.getElementById("live-dot");
+      const hudStatus = document.getElementById("hud-status");
+      const hudFrame = document.getElementById("hud-frame");
+      const progFill = document.getElementById("prog-fill");
+
+      const acts = [
+        document.getElementById("act-1"),
+        document.getElementById("act-2"),
+        document.getElementById("act-3"),
+        document.getElementById("act-4"),
+        document.getElementById("act-5"),
+      ];
+      const hudSteps = [
+        document.getElementById("hs-1"),
+        document.getElementById("hs-2"),
+        document.getElementById("hs-3"),
+        document.getElementById("hs-4"),
+        document.getElementById("hs-5"),
+      ];
+
+      // Build 36 equalizer columns for Act 3
+      const eqStage = document.getElementById("eq-stage");
+      const EQ_COLS = 36;
+      const eqCols = [];
+      for (let i = 0; i < EQ_COLS; i++) {
+        const d = document.createElement("div");
+        d.className = "eq-col";
+        eqStage.appendChild(d);
+        eqCols.push(d);
       }
-      if (customSubtitle && customSubtitle.trim()) {
-        subtitleEl.textContent = customSubtitle.trim();
-      }
 
-      // Build deterministic equalizer bars
-      const BAR_COUNT = 24;
-      const bars = [];
-      for (let i = 0; i < BAR_COUNT; i++) {
-        const bar = document.createElement("div");
-        bar.className = "eq-bar";
-        eqWrapEl.appendChild(bar);
-        bars.push(bar);
+      // Scale canonical 1080x1920 stage cleanly into any viewport
+      function fitViewport() {
+        const vw = window.innerWidth || W;
+        const vh = window.innerHeight || H;
+        const scale = Math.min(vw / W, vh / H);
+        stage.style.transform = `scale(${scale.toFixed(6)})`;
       }
+      fitViewport();
+      window.addEventListener("resize", fitViewport);
 
-      // Deterministic PRNG (Mulberry32) for particle field
+      // Math & Easing helpers
+      const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const easeOutCubic = (x) => {
+        const c = clamp01(x);
+        return 1 - Math.pow(1 - c, 3);
+      };
+      const easeInOutCubic = (x) => {
+        const c = clamp01(x);
+        return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
+      };
+      const easeOutBack = (x) => {
+        const c = clamp01(x);
+        const c1 = 1.70158;
+        const c3 = c1 + 1;
+        return 1 + c3 * Math.pow(c - 1, 3) + c1 * Math.pow(c - 1, 2);
+      };
+
+      // Seeded PRNG (Mulberry32)
       function mulberry32(seed) {
         let a = seed >>> 0;
         return function () {
@@ -383,172 +922,448 @@
       }
 
       const rng = mulberry32(20261216);
-      const PARTICLE_COUNT = 54;
-      const particles = Array.from({ length: PARTICLE_COUNT }, (_, idx) => ({
+      const particles = Array.from({ length: 72 }, (_, idx) => ({
         x0: rng(),
         y0: rng(),
-        vx: (rng() - 0.5) * 0.04,
-        vy: -0.03 - rng() * 0.06,
-        radius: 1.5 + rng() * 3.2,
+        vx: (rng() - 0.5) * 0.035,
+        vy: -0.025 - rng() * 0.055,
+        r: 2 + rng() * 4.5,
         phase: rng() * Math.PI * 2,
-        color: idx % 3 === 0 ? "#22d3ee" : idx % 3 === 1 ? "#a855f7" : "#ec4899"
+        depth: 0.4 + rng() * 0.8,
+        color: idx % 3 === 0 ? "#22d3ee" : idx % 3 === 1 ? "#a855f7" : "#ec4899",
       }));
 
-      const canvas = document.getElementById("bg-canvas");
-      const ctx = canvas.getContext("2d");
+      // Pure-JS 3D Icosahedron geometry
+      const phi = (1 + Math.sqrt(5)) / 2;
+      const rawVerts = [
+        [-1, phi, 0], [1, phi, 0], [-1, -phi, 0], [1, -phi, 0],
+        [0, -1, phi], [0, 1, phi], [0, -1, -phi], [0, 1, -phi],
+        [phi, 0, -1], [phi, 0, 1], [-phi, 0, -1], [-phi, 0, 1],
+      ].map(([x, y, z]) => {
+        const len = Math.hypot(x, y, z);
+        return [x / len, y / len, z / len];
+      });
 
-      function easeOutCubic(x) {
-        const c = Math.max(0, Math.min(1, x));
-        return 1 - Math.pow(1 - c, 3);
+      const icoEdges = [];
+      for (let i = 0; i < rawVerts.length; i++) {
+        for (let j = i + 1; j < rawVerts.length; j++) {
+          const d = Math.hypot(
+            rawVerts[i][0] - rawVerts[j][0],
+            rawVerts[i][1] - rawVerts[j][1],
+            rawVerts[i][2] - rawVerts[j][2]
+          );
+          if (d < 1.15) icoEdges.push([i, j]);
+        }
       }
 
-      function drawCanvas(t, progress, width, height) {
-        if (canvas.width !== width || canvas.height !== height) {
-          canvas.width = width;
-          canvas.height = height;
-        }
+      // Outer orbital ring nodes
+      const ringNodes = Array.from({ length: 24 }, (_, i) => {
+        const a = (i / 24) * Math.PI * 2;
+        return [Math.cos(a) * 1.48, Math.sin(a) * 1.48, Math.sin(a * 3) * 0.18];
+      });
 
-        ctx.clearRect(0, 0, width, height);
+      function rotate3D(p, ax, ay, az) {
+        let [x, y, z] = p;
+        // X
+        let y1 = y * Math.cos(ax) - z * Math.sin(ax);
+        let z1 = y * Math.sin(ax) + z * Math.cos(ax);
+        y = y1; z = z1;
+        // Y
+        let x2 = x * Math.cos(ay) + z * Math.sin(ay);
+        let z2 = -x * Math.sin(ay) + z * Math.cos(ay);
+        x = x2; z = z2;
+        // Z
+        let x3 = x * Math.cos(az) - y * Math.sin(az);
+        let y3 = x * Math.sin(az) + y * Math.cos(az);
+        return [x3, y3, z];
+      }
 
-        // Perspective grid lines
+      function drawBackgroundAnd3D(t, totalDur, actIdx, actLocalT, beatKick) {
+        ctx.clearRect(0, 0, W, H);
+
+        // Moving Aurora Blobs
+        const b1x = W * (0.24 + 0.12 * Math.sin(t * 0.45));
+        const b1y = H * (0.22 + 0.08 * Math.cos(t * 0.35));
+        const g1 = ctx.createRadialGradient(b1x, b1y, 20, b1x, b1y, 640);
+        g1.addColorStop(0, `rgba(34, 211, 238, ${(0.18 + beatKick * 0.08).toFixed(3)})`);
+        g1.addColorStop(1, "rgba(34, 211, 238, 0)");
+        ctx.fillStyle = g1;
+        ctx.fillRect(0, 0, W, H);
+
+        const b2x = W * (0.76 + 0.1 * Math.cos(t * 0.38));
+        const b2y = H * (0.72 + 0.09 * Math.sin(t * 0.42));
+        const g2 = ctx.createRadialGradient(b2x, b2y, 20, b2x, b2y, 680);
+        g2.addColorStop(0, `rgba(168, 85, 247, ${(0.22 + beatKick * 0.07).toFixed(3)})`);
+        g2.addColorStop(1, "rgba(168, 85, 247, 0)");
+        ctx.fillStyle = g2;
+        ctx.fillRect(0, 0, W, H);
+
+        // Perspective Cyber Grid at bottom third
         ctx.save();
-        const horizon = height * 0.42;
-        const gridScroll = (t * 0.45) % 1;
-        ctx.strokeStyle = "rgba(34, 211, 238, 0.11)";
-        ctx.lineWidth = 1;
-
-        for (let i = -8; i <= 8; i++) {
-          const xTop = width * 0.5 + i * (width * 0.035);
-          const xBottom = width * 0.5 + i * (width * 0.24);
+        const horizon = H * 0.56;
+        const scroll = (t * 0.55) % 1;
+        ctx.lineWidth = 1.4;
+        for (let i = -9; i <= 9; i++) {
+          ctx.strokeStyle = "rgba(34, 211, 238, 0.08)";
           ctx.beginPath();
-          ctx.moveTo(xTop, horizon);
-          ctx.lineTo(xBottom, height);
+          ctx.moveTo(W * 0.5 + i * 38, horizon);
+          ctx.lineTo(W * 0.5 + i * 240, H);
           ctx.stroke();
         }
-
-        for (let row = 0; row < 12; row++) {
-          const frac = ((row + gridScroll) / 12);
-          const y = horizon + Math.pow(frac, 1.85) * (height - horizon);
-          ctx.strokeStyle = `rgba(168, 85, 247, ${(0.04 + frac * 0.16).toFixed(3)})`;
+        for (let r = 0; r < 14; r++) {
+          const frac = (r + scroll) / 14;
+          const y = horizon + Math.pow(frac, 1.85) * (H - horizon);
+          ctx.strokeStyle = `rgba(168, 85, 247, ${(0.03 + frac * 0.14).toFixed(3)})`;
           ctx.beginPath();
           ctx.moveTo(0, y);
-          ctx.lineTo(width, y);
+          ctx.lineTo(W, y);
           ctx.stroke();
         }
         ctx.restore();
 
-        // Central glowing aura rings behind orb
-        const cx = width * 0.5;
-        const cy = height * 0.305;
-        for (let r = 0; r < 3; r++) {
-          const phase = (progress * 1.5 + r * 0.33) % 1;
-          const radius = 85 + phase * 220;
-          const alpha = (1 - phase) * 0.22;
-          ctx.beginPath();
-          ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-          ctx.strokeStyle = r % 2 === 0 ? `rgba(34, 211, 238, ${alpha.toFixed(3)})` : `rgba(168, 85, 247, ${alpha.toFixed(3)})`;
-          ctx.lineWidth = 2;
-          ctx.stroke();
-        }
-
-        // Deterministic floating particles
+        // Deterministic Star/Particle Field
         for (const p of particles) {
-          const px = (((p.x0 + p.vx * t) % 1) + 1) % 1 * width;
-          const py = (((p.y0 + p.vy * t) % 1) + 1) % 1 * height;
-          const twinkle = 0.45 + 0.55 * Math.sin(t * 3.2 + p.phase);
+          const px = (((p.x0 + p.vx * t * p.depth) % 1) + 1) % 1 * W;
+          const py = (((p.y0 + p.vy * t * p.depth) % 1) + 1) % 1 * H;
+          const tw = 0.45 + 0.55 * Math.sin(t * 3.1 + p.phase);
           ctx.save();
-          ctx.globalAlpha = 0.25 + twinkle * 0.6;
+          ctx.globalAlpha = 0.22 + tw * 0.55;
           ctx.fillStyle = p.color;
           ctx.shadowColor = p.color;
-          ctx.shadowBlur = 12;
+          ctx.shadowBlur = 14;
           ctx.beginPath();
-          ctx.arc(px, py, p.radius * (0.8 + 0.3 * twinkle), 0, Math.PI * 2);
+          ctx.arc(px, py, p.r * (0.85 + 0.25 * tw), 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         }
-      }
 
-      window.__renderFrame = function (frame, fps, totalFrames) {
-        const safeFps = Math.max(1, Number(fps) || 30);
-        const safeTotal = Math.max(1, Number(totalFrames) || 150);
-        const f = Math.max(0, Math.min(safeTotal - 1, Number(frame) || 0));
-        const t = f / safeFps;
-        const denom = Math.max(1, safeTotal - 1);
-        const progress = f / denom;
-
-        const w = window.innerWidth || 720;
-        const h = window.innerHeight || 1280;
-
-        tagResEl.textContent = `${w}\u00d7${h} \u2022 ${safeFps}FPS`;
-        drawCanvas(t, progress, w, h);
-
-        // Staggered entrance animations (completed within first 1.2s)
-        const enterTop = easeOutCubic(t / 0.4);
-        const enterOrb = easeOutCubic((t - 0.05) / 0.5);
-        const enterTitle = easeOutCubic((t - 0.15) / 0.55);
-        const enterSub = easeOutCubic((t - 0.28) / 0.55);
-        const enterCards = easeOutCubic((t - 0.4) / 0.55);
-
-        topBarEl.style.opacity = enterTop.toFixed(3);
-        topBarEl.style.transform = `translateY(${((1 - enterTop) * -18).toFixed(2)}px)`;
-
-        const floatY = Math.sin(t * 2.6) * 7;
-        orbWrapEl.style.opacity = enterOrb.toFixed(3);
-        orbWrapEl.style.transform = `translateY(${(((1 - enterOrb) * 24) + floatY).toFixed(2)}px) scale(${(0.85 + 0.15 * enterOrb).toFixed(3)})`;
-        orbRingEl.style.transform = `rotate(${(t * 72).toFixed(2)}deg)`;
-        const coreScale = 1 + 0.03 * Math.sin(t * 4.2);
-        orbCoreEl.style.transform = `scale(${coreScale.toFixed(4)})`;
-
-        eyebrowEl.style.opacity = enterTitle.toFixed(3);
-        titleEl.style.opacity = enterTitle.toFixed(3);
-        titleEl.style.transform = `translateY(${((1 - enterTitle) * 28).toFixed(2)}px)`;
-
-        subtitleEl.style.opacity = enterSub.toFixed(3);
-        subtitleEl.style.transform = `translateY(${((1 - enterSub) * 22).toFixed(2)}px)`;
-
-        cardsEl.style.opacity = enterCards.toFixed(3);
-        cardsEl.style.transform = `translateY(${((1 - enterCards) * 20).toFixed(2)}px)`;
-
-        // Equalizer bars wave
-        for (let i = 0; i < bars.length; i++) {
-          const wave =
-            0.5 +
-            0.35 * Math.sin(t * 7.5 + i * 0.55) +
-            0.15 * Math.cos(t * 11.2 - i * 0.9);
-          const barH = Math.max(10, Math.min(64, Math.round(12 + wave * 48)));
-          bars[i].style.height = `${barH}px`;
-          bars[i].style.opacity = (0.65 + 0.35 * wave).toFixed(3);
+        // Act Shockwaves on boundaries (0.0, 2.8, 6.0, 9.4, 12.4)
+        const marks = [0.0, 2.8, 6.0, 9.4, 12.4];
+        for (const m of marks) {
+          const age = t - m;
+          if (age >= 0 && age < 1.1) {
+            const p = easeOutCubic(age / 1.1);
+            const cy = actIdx === 0 || actIdx === 4 ? H * 0.34 : H * 0.19;
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(W * 0.5, cy, 90 + p * 680, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(34, 211, 238, ${((1 - p) * 0.45).toFixed(3)})`;
+            ctx.lineWidth = 4 * (1 - p) + 1;
+            ctx.stroke();
+            ctx.restore();
+          }
         }
 
-        // Pulse indicator & HUD
-        const dotScale = 0.85 + 0.35 * (0.5 + 0.5 * Math.sin(t * 8));
-        pulseDotEl.style.transform = `scale(${dotScale.toFixed(3)})`;
+        // 3D Neural Geodesic Core positioning per act
+        let targetCx = W * 0.5;
+        let targetCy = H * 0.32;
+        let targetRadius = 210;
+        if (actIdx === 1 || actIdx === 2 || actIdx === 3) {
+          targetCy = H * 0.185;
+          targetRadius = 112;
+        } else if (actIdx === 4) {
+          targetCy = H * 0.31;
+          targetRadius = 225;
+        }
 
-        const pct = Math.round(progress * 100);
-        progressFillEl.style.width = `${(progress * 100).toFixed(2)}%`;
-        const padFrame = String(f + 1).padStart(3, "0");
-        const padTotal = String(safeTotal).padStart(3, "0");
-        frameReadoutEl.textContent = `FRAME ${padFrame} / ${padTotal} \u2022 ${t.toFixed(2)}s`;
-        pctReadoutEl.textContent = `${pct}%`;
+        const cx = targetCx;
+        const cy = targetCy + Math.sin(t * 2.2) * 8;
+        const radius = targetRadius * (1 + beatKick * 0.065);
+
+        // Glow behind 3D Core
+        const coreGlow = ctx.createRadialGradient(cx, cy, 10, cx, cy, radius * 1.9);
+        coreGlow.addColorStop(0, `rgba(34, 211, 238, ${(0.28 + beatKick * 0.15).toFixed(3)})`);
+        coreGlow.addColorStop(0.5, `rgba(168, 85, 247, ${(0.14 + beatKick * 0.08).toFixed(3)})`);
+        coreGlow.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = coreGlow;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius * 1.9, 0, Math.PI * 2);
+        ctx.fill();
+
+        const ax = t * 0.65;
+        const ay = t * 0.92;
+        const az = t * 0.35;
+
+        const proj = rawVerts.map((v) => {
+          const [rx, ry, rz] = rotate3D(v, ax, ay, az);
+          const fov = 3.2;
+          const scale = fov / (fov - rz);
+          return {
+            x: cx + rx * radius * scale,
+            y: cy + ry * radius * scale,
+            z: rz,
+            scale,
+          };
+        });
+
+        // Sort & draw edges
+        const edgesSorted = icoEdges
+          .map(([i, j]) => ({
+            i,
+            j,
+            z: (proj[i].z + proj[j].z) * 0.5,
+          }))
+          .sort((a, b) => a.z - b.z);
+
+        for (let eIdx = 0; eIdx < edgesSorted.length; eIdx++) {
+          const { i, j, z } = edgesSorted[eIdx];
+          const p1 = proj[i];
+          const p2 = proj[j];
+          const depthAlpha = clamp01((z + 1.2) / 2.2);
+          const grad = ctx.createLinearGradient(p1.x, p1.y, p2.x, p2.y);
+          grad.addColorStop(0, `rgba(34, 211, 238, ${(0.25 + depthAlpha * 0.65).toFixed(3)})`);
+          grad.addColorStop(1, `rgba(168, 85, 247, ${(0.25 + depthAlpha * 0.65).toFixed(3)})`);
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 1.6 + depthAlpha * 2.4;
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.stroke();
+
+          // Traveling synaptic pulse along subset of edges
+          if (eIdx % 3 === 0) {
+            const pulseT = (t * 1.4 + eIdx * 0.27) % 1;
+            const px = lerp(p1.x, p2.x, pulseT);
+            const py = lerp(p1.y, p2.y, pulseT);
+            ctx.fillStyle = `rgba(236, 72, 153, ${(0.4 + depthAlpha * 0.6).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(px, py, 3.2 + depthAlpha * 2.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Draw vertices sorted back-to-front
+        const vertsSorted = proj.slice().sort((a, b) => a.z - b.z);
+        for (const v of vertsSorted) {
+          const d = clamp01((v.z + 1.2) / 2.2);
+          ctx.save();
+          ctx.fillStyle = d > 0.55 ? "#a5f3fc" : "#c084fc";
+          ctx.shadowColor = d > 0.55 ? "#22d3ee" : "#a855f7";
+          ctx.shadowBlur = 16;
+          ctx.beginPath();
+          ctx.arc(v.x, v.y, 4.5 + d * 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Orbital Halo Ring
+        ctx.save();
+        for (let k = 0; k < ringNodes.length; k++) {
+          const [rx, ry, rz] = rotate3D(ringNodes[k], 0.95, t * 0.5, -0.35);
+          const fov = 3.6;
+          const sc = fov / (fov - rz);
+          const nx = cx + rx * radius * sc;
+          const ny = cy + ry * radius * sc;
+          const d = clamp01((rz + 1.5) / 3);
+          ctx.fillStyle = k % 2 === 0 ? `rgba(34, 211, 238, ${(0.25 + d * 0.65).toFixed(3)})` : `rgba(236, 72, 153, ${(0.25 + d * 0.65).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(nx, ny, 2.5 + d * 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Compute smooth enter/exit opacity & translate for a scene window
+      function sceneWindow(t, start, end, fadeIn = 0.45, fadeOut = 0.35) {
+        if (t < start - 0.05 || t > end + 0.05) {
+          return { visible: false, alpha: 0, enter: 0, exit: 1 };
+        }
+        const enter = easeOutCubic((t - start) / fadeIn);
+        const exit = t > end - fadeOut ? clamp01((end - t) / fadeOut) : 1;
+        return {
+          visible: true,
+          alpha: Math.min(enter, exit),
+          enter,
+          exit,
+          localT: Math.max(0, t - start),
+        };
+      }
+
+      function styleBlock(el, alpha, ty = 0, scale = 1) {
+        el.style.opacity = clamp01(alpha).toFixed(4);
+        el.style.transform = `translateY(${ty.toFixed(2)}px) scale(${scale.toFixed(4)})`;
+      }
+
+      const ACT_NAMES = [
+        "01 • HOOK",
+        "02 • PIPELINE",
+        "03 • TURBO BENCH",
+        "04 • FREE STACK",
+        "05 • FINALE",
+      ];
+      const HUD_MESSAGES = [
+        "3D NEURAL CORE • 1080×1920 FULL HD",
+        "AI CODE → GIT PUSH → CLOUD ACTIONS",
+        "NATIVE CDP MULTICORE + 120 BPM AUDIO",
+        "ACTIONS + PAGES + RELEASES + SUMMARY",
+        "100% CODE • 100% CLOUD • 0% LOCAL LOAD",
+      ];
+
+      let currentFrame = 0;
+      let paused = params.get("paused") === "1";
+
+      window.__renderFrame = function (frame, fps, totalFrames) {
+        const safeFps = Math.max(1, Number(fps) || defaultFps);
+        const safeTotal = Math.max(1, Number(totalFrames) || Math.round(defaultDur * safeFps));
+        const f = Math.max(0, Math.min(safeTotal - 1, Number(frame) || 0));
+        currentFrame = f;
+
+        const t = f / safeFps;
+        const totalDur = safeTotal / safeFps;
+        const progress = f / Math.max(1, safeTotal - 1);
+
+        // Normalize normalized timeline tNorm to 15s choreography even if user chooses custom duration
+        const tNorm = (t / Math.max(0.1, totalDur)) * 15.0;
+
+        // 120 BPM beat pulse (2 beats/sec -> 0.5s period)
+        const beatPhase = (t * 2) % 1;
+        const beatKick = Math.pow(1 - beatPhase, 3.6);
+
+        // Determine active act (0..4)
+        let actIdx = 0;
+        if (tNorm >= 12.4) actIdx = 4;
+        else if (tNorm >= 9.4) actIdx = 3;
+        else if (tNorm >= 6.0) actIdx = 2;
+        else if (tNorm >= 2.8) actIdx = 1;
+
+        const actStarts = [0.0, 2.8, 6.0, 9.4, 12.4];
+        drawBackgroundAnd3D(t, totalDur, actIdx, tNorm - actStarts[actIdx], beatKick);
+
+        // Top & Bottom HUD updates
+        specPill.textContent = `${W}\u00d7${H} \u2022 ${safeFps}FPS \u2022 120 BPM`;
+        actLabel.textContent = `ACT ${ACT_NAMES[actIdx]}`;
+        hudStatus.textContent = HUD_MESSAGES[actIdx];
+        liveDot.style.transform = `scale(${(0.85 + beatKick * 0.45).toFixed(3)})`;
+
+        for (let i = 0; i < 5; i++) {
+          hudSteps[i].classList.toggle("active", i === actIdx);
+        }
+
+        progFill.style.width = `${(progress * 100).toFixed(2)}%`;
+        const padF = String(f + 1).padStart(3, "0");
+        const padT = String(safeTotal).padStart(3, "0");
+        hudFrame.textContent = `FRAME ${padF} / ${padT} \u2022 ${t.toFixed(2)}s`;
+
+        // Act 1: 0.0 -> 2.8s
+        const w1 = sceneWindow(tNorm, 0.0, 2.8, 0.45, 0.35);
+        acts[0].style.visibility = w1.visible ? "visible" : "hidden";
+        acts[0].style.opacity = w1.alpha.toFixed(4);
+        if (w1.visible) {
+          const lt = w1.localT;
+          styleBlock(document.getElementById("a1-chip"), easeOutCubic(lt / 0.35), (1 - easeOutCubic(lt / 0.35)) * 24);
+          styleBlock(heroTitleEl, easeOutCubic((lt - 0.12) / 0.45), (1 - easeOutCubic((lt - 0.12) / 0.45)) * 42, 0.94 + 0.06 * easeOutBack((lt - 0.12) / 0.45));
+          styleBlock(heroSubEl, easeOutCubic((lt - 0.3) / 0.45), (1 - easeOutCubic((lt - 0.3) / 0.45)) * 32);
+          styleBlock(document.getElementById("a1-chips"), easeOutCubic((lt - 0.5) / 0.45), (1 - easeOutCubic((lt - 0.5) / 0.45)) * 26);
+        }
+
+        // Act 2: 2.8 -> 6.0s
+        const w2 = sceneWindow(tNorm, 2.8, 6.0, 0.4, 0.35);
+        acts[1].style.visibility = w2.visible ? "visible" : "hidden";
+        acts[1].style.opacity = w2.alpha.toFixed(4);
+        if (w2.visible) {
+          const lt = w2.localT;
+          styleBlock(document.getElementById("a2-head"), easeOutCubic(lt / 0.4), (1 - easeOutCubic(lt / 0.4)) * 30);
+          ["pipe-1", "pipe-2", "pipe-3"].forEach((id, idx) => {
+            const p = easeOutBack((lt - 0.2 - idx * 0.28) / 0.5);
+            styleBlock(document.getElementById(id), clamp01(p), (1 - clamp01(p)) * 40, 0.92 + 0.08 * p);
+          });
+          const pkt1Y = 60 + ((lt * 0.9) % 1) * 440;
+          const pkt2Y = 60 + (((lt * 0.9) + 0.5) % 1) * 440;
+          document.getElementById("pkt-1").setAttribute("cy", pkt1Y.toFixed(1));
+          document.getElementById("pkt-2").setAttribute("cy", pkt2Y.toFixed(1));
+        }
+
+        // Act 3: 6.0 -> 9.4s
+        const w3 = sceneWindow(tNorm, 6.0, 9.4, 0.4, 0.35);
+        acts[2].style.visibility = w3.visible ? "visible" : "hidden";
+        acts[2].style.opacity = w3.alpha.toFixed(4);
+        if (w3.visible) {
+          const lt = w3.localT;
+          styleBlock(document.getElementById("a3-head"), easeOutCubic(lt / 0.4), (1 - easeOutCubic(lt / 0.4)) * 30);
+          styleBlock(document.getElementById("a3-card"), easeOutCubic((lt - 0.12) / 0.45), (1 - easeOutCubic((lt - 0.12) / 0.45)) * 36);
+          styleBlock(document.getElementById("a3-pills"), easeOutCubic((lt - 0.35) / 0.45), (1 - easeOutCubic((lt - 0.35) / 0.45)) * 28);
+
+          const fill1 = easeInOutCubic((lt - 0.2) / 0.9) * 32;
+          const fill2 = easeInOutCubic((lt - 0.35) / 1.0) * 78;
+          const fill3 = easeInOutCubic((lt - 0.5) / 1.1) * 100;
+          document.getElementById("bar-v1").style.width = `${fill1.toFixed(1)}%`;
+          document.getElementById("bar-turbo").style.width = `${fill2.toFixed(1)}%`;
+          document.getElementById("bar-matrix").style.width = `${fill3.toFixed(1)}%`;
+
+          for (let i = 0; i < eqCols.length; i++) {
+            const centerBoost = 1 - Math.abs(i - EQ_COLS / 2) / (EQ_COLS / 2) * 0.45;
+            const wave =
+              0.42 +
+              0.32 * Math.sin(t * 9.5 + i * 0.48) +
+              0.16 * Math.cos(t * 14.0 - i * 0.72) +
+              beatKick * 0.38;
+            const colH = Math.max(10, Math.min(84, Math.round((12 + wave * 64) * centerBoost)));
+            eqCols[i].style.height = `${colH}px`;
+            eqCols[i].style.opacity = (0.65 + 0.35 * clamp01(wave)).toFixed(3);
+          }
+        }
+
+        // Act 4: 9.4 -> 12.4s
+        const w4 = sceneWindow(tNorm, 9.4, 12.4, 0.4, 0.35);
+        acts[3].style.visibility = w4.visible ? "visible" : "hidden";
+        acts[3].style.opacity = w4.alpha.toFixed(4);
+        if (w4.visible) {
+          const lt = w4.localT;
+          styleBlock(document.getElementById("a4-head"), easeOutCubic(lt / 0.4), (1 - easeOutCubic(lt / 0.4)) * 30);
+          ["sc-1", "sc-2", "sc-3", "sc-4"].forEach((id, idx) => {
+            const p = easeOutBack((lt - 0.15 - idx * 0.18) / 0.5);
+            styleBlock(document.getElementById(id), clamp01(p), (1 - clamp01(p)) * 42, 0.88 + 0.12 * p);
+          });
+        }
+
+        // Act 5: 12.4 -> 15.0s
+        const w5 = sceneWindow(tNorm, 12.4, 15.2, 0.45, 0.01);
+        acts[4].style.visibility = w5.visible ? "visible" : "hidden";
+        acts[4].style.opacity = w5.alpha.toFixed(4);
+        if (w5.visible) {
+          const lt = w5.localT;
+          const p = easeOutBack(lt / 0.65);
+          styleBlock(document.getElementById("a5-wrap"), clamp01(p), (1 - clamp01(p)) * 40, 0.92 + 0.08 * p);
+        }
 
         return true;
       };
 
-      // Initialize frame 0 immediately
-      window.__renderFrame(0, 30, 150);
+      // Interactive control helpers for GitHub Pages showcase
+      window.__seekProgress = function (p) {
+        const total = Math.round(defaultDur * defaultFps);
+        const frame = Math.round(clamp01(p) * (total - 1));
+        window.__renderFrame(frame, defaultFps, total);
+      };
+      window.__setPaused = function (val) {
+        paused = Boolean(val);
+      };
+      window.__getState = function () {
+        const total = Math.round(defaultDur * defaultFps);
+        return { frame: currentFrame, totalFrames: total, fps: defaultFps, paused };
+      };
 
-      // Auto-play in normal interactive browser preview unless headless=1
+      // Render frame 0 immediately
+      const initTotal = Math.round(defaultDur * defaultFps);
+      window.__renderFrame(0, defaultFps, initTotal);
+
+      // Browser interactive playback loop (disabled when headless=1)
       if (!isHeadless) {
-        const fps = 30;
-        const totalFrames = 150;
-        const start = performance.now();
-        function loop(now) {
-          const elapsed = (now - start) / 1000;
-          const frame = Math.floor((elapsed * fps) % totalFrames);
-          window.__renderFrame(frame, fps, totalFrames);
-          requestAnimationFrame(loop);
+        let lastTime = performance.now();
+        let accSec = 0;
+        function tick(now) {
+          const dt = Math.min(0.1, (now - lastTime) / 1000);
+          lastTime = now;
+          if (!paused) {
+            accSec = (accSec + dt) % defaultDur;
+            const frame = Math.floor(accSec * defaultFps) % initTotal;
+            window.__renderFrame(frame, defaultFps, initTotal);
+          } else {
+            accSec = currentFrame / defaultFps;
+          }
+          requestAnimationFrame(tick);
         }
-        requestAnimationFrame(loop);
+        requestAnimationFrame(tick);
       }
     })();
   </script>

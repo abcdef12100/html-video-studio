@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HTML Video Studio — Não AI × Tay Chân GitHub</title>
+  <style>
+    :root {
+      --bg: #050814;
+      --panel: rgba(13, 20, 42, 0.82);
+      --border: rgba(56, 189, 248, 0.25);
+      --cyan: #22d3ee;
+      --violet: #a855f7;
+      --pink: #ec4899;
+      --emerald: #34d399;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(34, 211, 238, 0.14), transparent 40%),
+        radial-gradient(circle at 85% 75%, rgba(168, 85, 247, 0.18), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      padding: 28px 20px 60px;
+    }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 22px 26px;
+      border-radius: 20px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+    }
+
+    .title-group h1 {
+      font-size: clamp(22px, 3vw, 32px);
+      font-weight: 800;
+      background: linear-gradient(110deg, #fff, #67e8f9, #d8b4fe);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .title-group p {
+      color: var(--muted);
+      font-size: 14px;
+      margin-top: 4px;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text);
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover { transform: translateY(-1px); border-color: var(--cyan); }
+
+    .btn-primary {
+      background: linear-gradient(120deg, #0891b2, #7c3aed);
+      border-color: rgba(34, 211, 238, 0.55);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(300px, 410px) 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      padding: 22px;
+      border-radius: 20px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #cffafe;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .badge {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.14);
+      border: 1px solid rgba(34, 211, 238, 0.4);
+      color: #67e8f9;
+    }
+
+    .phone-frame {
+      width: 100%;
+      max-width: 360px;
+      aspect-ratio: 9 / 16;
+      margin: 0 auto;
+      border-radius: 24px;
+      overflow: hidden;
+      border: 2px solid rgba(34, 211, 238, 0.4);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      background: #040712;
+    }
+
+    .phone-frame iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .ctrl-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ctrl-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    .acts-btns {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .act-btn {
+      padding: 7px 4px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(15, 23, 42, 0.85);
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .act-btn:hover {
+      border-color: var(--cyan);
+      color: #fff;
+    }
+
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .media-split {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 18px;
+      align-items: start;
+    }
+
+    video.mp4-player {
+      width: 100%;
+      max-height: 440px;
+      border-radius: 16px;
+      background: #02040a;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+
+    img.storyboard {
+      width: 100%;
+      border-radius: 16px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: #02040a;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    th {
+      color: var(--cyan);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    td.num {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+    }
+
+    .highlight-row td {
+      background: rgba(34, 211, 238, 0.08);
+    }
+
+    .meta-note {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="title-group">
+        <h1>HTML Video Studio — Não AI × Tay Chân GitHub</h1>
+        <p>Zero npm install • Native CDP Đa Luồng • 3D Canvas 1080×1920 + Stereo 120 BPM • 100% Free GitHub Stack</p>
+      </div>
+      <div class="header-actions">
+        <a class="btn" href="./scene.html" target="_blank" rel="noopener">Mở Scene Toàn Màn Hình</a>
+        <a class="btn btn-primary" href="https://github.com/abcdef12100/html-video-studio/releases/latest/download/demo-turbo.mp4">Tải MP4 Full HD</a>
+        <a class="btn" href="https://github.com/abcdef12100/html-video-studio" target="_blank" rel="noopener">GitHub Repo</a>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <div class="card-title">
+          <span>Live HTML5 Interactive Preview</span>
+          <span class="badge">9:16 • 3D Canvas</span>
+        </div>
+
+        <div class="phone-frame">
+          <iframe id="scene-frame" src="./scene.html?dur=15&fps=30" title="Live Scene Preview"></iframe>
+        </div>
+
+        <div class="controls">
+          <div class="ctrl-row">
+            <button class="btn" id="toggle-play" type="button">Tạm dừng</button>
+            <input id="scrubber" type="range" min="0" max="1000" value="0" />
+            <span id="time-label" style="font-size:13px; color:#cbd5e1; font-variant-numeric:tabular-nums;">0.0s / 15s</span>
+          </div>
+          <div class="acts-btns">
+            <button class="act-btn" data-p="0.04" type="button">Act 1</button>
+            <button class="act-btn" data-p="0.24" type="button">Act 2</button>
+            <button class="act-btn" data-p="0.46" type="button">Act 3</button>
+            <button class="act-btn" data-p="0.69" type="button">Act 4</button>
+            <button class="act-btn" data-p="0.90" type="button">Act 5</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="right-col">
+        <section class="card">
+          <div class="card-title">
+            <span>Rendered Cloud Output (GitHub Releases CDN)</span>
+            <span class="badge" id="mp4-badge">1080×1920 + Stereo AAC</span>
+          </div>
+
+          <div class="media-split">
+            <div>
+              <video class="mp4-player" controls playsinline preload="metadata" poster="./preview.jpg">
+                <source src="https://github.com/abcdef12100/html-video-studio/releases/latest/download/demo-turbo.mp4" type="video/mp4" />
+              </video>
+              <p class="meta-note" style="margin-top:8px;">
+                Phát trực tiếp từ GitHub Releases CDN. Nếu trình duyệt chặn redirect cross-site, hãy bấm nút <b>Tải MP4 Full HD</b> ở trên.
+              </p>
+            </div>
+            <div>
+              <img class="storyboard" src="./storyboard.jpg" alt="4-Act Storyboard Contact Sheet" />
+              <p class="meta-note" style="margin-top:8px;">
+                Storyboard 2×2 trích tự động bởi FFmpeg từ các mốc 1.5s, 4.5s, 7.8s và 11.5s để kiểm chứng chất lượng từng hồi.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-title">
+            <span>Benchmark Tốc Độ Thực Tế (Đo Trên GitHub Actions)</span>
+            <span class="badge" id="bench-status">Đang tải benchmark.json...</span>
+          </div>
+
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Cấu hình</th>
+                  <th>Độ phân giải / Thời lượng</th>
+                  <th>Workers</th>
+                  <th>Render Stage</th>
+                  <th>Tốc độ</th>
+                  <th>Tổng Job Wall</th>
+                </tr>
+              </thead>
+              <tbody id="bench-body">
+                <tr>
+                  <td colspan="6" style="color:var(--muted);">Đang nạp số đo thực tế...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="meta-note" id="bench-meta"></p>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const frame = document.getElementById("scene-frame");
+    const toggleBtn = document.getElementById("toggle-play");
+    const scrubber = document.getElementById("scrubber");
+    const timeLabel = document.getElementById("time-label");
+
+    let isPaused = false;
+    toggleBtn.addEventListener("click", () => {
+      const win = frame.contentWindow;
+      if (!win || typeof win.__setPaused !== "function") return;
+      isPaused = !isPaused;
+      win.__setPaused(isPaused);
+      toggleBtn.textContent = isPaused ? "Phát tiếp" : "Tạm dừng";
+    });
+
+    scrubber.addEventListener("input", () => {
+      const win = frame.contentWindow;
+      if (!win || typeof win.__seekProgress !== "function") return;
+      if (!isPaused) {
+        isPaused = true;
+        win.__setPaused(true);
+        toggleBtn.textContent = "Phát tiếp";
+      }
+      const p = Number(scrubber.value) / 1000;
+      win.__seekProgress(p);
+      timeLabel.textContent = `${(p * 15).toFixed(1)}s / 15s`;
+    });
+
+    document.querySelectorAll(".act-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const win = frame.contentWindow;
+        if (!win || typeof win.__seekProgress !== "function") return;
+        const p = Number(btn.dataset.p);
+        scrubber.value = String(Math.round(p * 1000));
+        win.__seekProgress(p);
+        timeLabel.textContent = `${(p * 15).toFixed(1)}s / 15s`;
+      });
+    });
+
+    setInterval(() => {
+      const win = frame.contentWindow;
+      if (!win || typeof win.__getState !== "function" || isPaused) return;
+      const st = win.__getState();
+      if (st && st.totalFrames > 1) {
+        const p = st.frame / (st.totalFrames - 1);
+        scrubber.value = String(Math.round(p * 1000));
+        timeLabel.textContent = `${(st.frame / st.fps).toFixed(1)}s / ${(st.totalFrames / st.fps).toFixed(0)}s`;
+      }
+    }, 150);
+
+    async function loadBenchmark() {
+      const statusEl = document.getElementById("bench-status");
+      const tbody = document.getElementById("bench-body");
+      const metaEl = document.getElementById("bench-meta");
+      try {
+        const res = await fetch("./benchmark.json", { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        statusEl.textContent = `Run #${data.runId || "latest"}`;
+
+        const rows = [];
+        if (data.baselineV1) {
+          rows.push(`
+            <tr>
+              <td>v1 Playwright + Đơn luồng</td>
+              <td>${data.baselineV1.resolution} • ${data.baselineV1.durationSec}s (Không tiếng)</td>
+              <td class="num">1 runner × 1</td>
+              <td class="num">${data.baselineV1.renderSec}s</td>
+              <td class="num">${data.baselineV1.effectiveFps} fps</td>
+              <td class="num">${data.baselineV1.jobWallSec}s</td>
+            </tr>
+          `);
+        }
+        if (data.singleRunner) {
+          const s = data.singleRunner;
+          rows.push(`
+            <tr class="highlight-row">
+              <td><b>v2 Native CDP Turbo (1 máy)</b></td>
+              <td>${s.width}×${s.height} • ${s.duration}s + Stereo AAC</td>
+              <td class="num">${s.cpus} vCPU × ${s.workers}</td>
+              <td class="num">${(s.renderMs / 1000).toFixed(2)}s</td>
+              <td class="num">${s.effectiveFps} fps</td>
+              <td class="num">${((s.jobWallMs || s.totalMs) / 1000).toFixed(1)}s</td>
+            </tr>
+          `);
+        }
+        if (data.matrixRunner) {
+          const m = data.matrixRunner;
+          rows.push(`
+            <tr class="highlight-row">
+              <td><b>v2 Matrix 4 Máy Song Song</b></td>
+              <td>${m.width}×${m.height} • ${m.duration}s + Stereo AAC</td>
+              <td class="num">4 runners × ${m.workersPerRunner} (${m.totalWorkers}w)</td>
+              <td class="num">${(m.distributedRenderMs / 1000).toFixed(2)}s</td>
+              <td class="num">${m.effectiveFps} fps</td>
+              <td class="num">${((m.endToEndWallMs || m.totalMs) / 1000).toFixed(1)}s</td>
+            </tr>
+          `);
+        }
+
+        tbody.innerHTML = rows.join("");
+        metaEl.textContent = `Cập nhật lúc ${data.generatedAt || ""} • Dung lượng MP4 chính: ${
+          data.singleRunner ? (data.singleRunner.outputBytes / (1024 * 1024)).toFixed(2) + " MB" : "N/A"
+        }`;
+      } catch (err) {
+        statusEl.textContent = "Chưa có dữ liệu";
+        metaEl.textContent = `Không tải được benchmark.json (${err.message}).`;
+      }
+    }
+    loadBenchmark();
+  </script>
+</body>
+</html>
