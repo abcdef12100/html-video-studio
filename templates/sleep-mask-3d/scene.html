@@ -503,9 +503,9 @@
           ${maskMode === "none" ? `
             <!-- 3 Golden Rays penetrating eyelid into retina -->
             ${[-60, 0, 60].map((dy, idx) => {
-              const rxEnd = lerp(220, 880, clamp01(rayProgress * 1.4 - idx * 0.08));
+              const rxEnd = lerp(460, 910, clamp01(rayProgress * 1.35 - idx * 0.06));
               return `
-                <line x1="120" y1="${950 + dy}" x2="${rxEnd.toFixed(0)}" y2="${950 + dy}" stroke="#fde047" stroke-width="12" stroke-linecap="round" opacity="0.92" filter="url(#soft-glow)" />
+                <line x1="60" y1="${950 + dy}" x2="${rxEnd.toFixed(0)}" y2="${950 + dy}" stroke="#fde047" stroke-width="12" stroke-linecap="round" opacity="0.92" filter="url(#soft-glow)" />
                 <circle cx="${Math.min(1060, 880 + ((rayProgress * 280) % 190)).toFixed(0)}" cy="950" r="14" fill="#fef08a" filter="url(#soft-glow)" />
               `;
             }).join("")}
@@ -941,8 +941,8 @@
             return `
               <rect width="1080" height="1920" fill="url(#bg-studio)" />
               <!-- "=" & Cute SVG Bubble Tea Cup -->
-              <text x="345" y="1295" text-anchor="middle" font-size="88" font-weight="900" fill="#1e293b">=</text>
-              <g transform="translate(540, 1260)">
+              <text x="425" y="1295" text-anchor="middle" font-size="88" font-weight="900" fill="#1e293b">=</text>
+              <g transform="translate(585, 1260)">
                 <rect x="-12" y="-135" width="22" height="100" rx="8" fill="#fb7185" transform="rotate(14)" />
                 <polygon points="-62,-45 62,-45 48,105 -48,105" fill="#fde68a" stroke="#92400e" stroke-width="5" />
                 <rect x="-70" y="-58" width="140" height="22" rx="11" fill="#ffffff" stroke="#92400e" stroke-width="4" />
