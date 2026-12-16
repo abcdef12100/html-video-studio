@@ -21,8 +21,11 @@ jobs:
           path: ~/.cache/huggingface
           key: vieneu-v3turbo-smoke-v1
       - run: python -m pip install 'vieneu==3.8.7' 'tokenizers==0.22.2'
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: python vieneu-worker/voice.py --request vieneu-worker/sample.json --output outputs/test
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: vieneu-smoke-audio
           path: outputs/test/
