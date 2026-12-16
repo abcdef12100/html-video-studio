@@ -65,7 +65,7 @@ cmd_render() {
   gh run watch "$run_id" --repo "$REPO" --interval 5 --exit-status
 
   mkdir -p out
-  gh release download --repo "$REPO" -D out --clobber
+  gh release download --repo "$REPO" -p "*" -D out --clobber
   echo ""
   echo "=== Render Complete ==="
   ls -lh out/
