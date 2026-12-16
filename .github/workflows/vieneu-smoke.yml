@@ -20,7 +20,7 @@ jobs:
         with:
           path: ~/.cache/huggingface
           key: vieneu-v3turbo-smoke-v1
-      - run: python -m pip install vieneu
+      - run: python -m pip install 'vieneu==3.8.7' 'tokenizers==0.22.2'
       - run: python vieneu-worker/voice.py --request vieneu-worker/sample.json --output outputs/test
       - uses: actions/upload-artifact@v4
         with:
