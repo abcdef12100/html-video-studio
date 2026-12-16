@@ -39,7 +39,7 @@ def fallback_word_timings(text: str, audio_dur: float) -> list[dict]:
     return words
 
 
-async def synth_scene(text: str, voice: str, rate: str, mp3_path: str) -> list[dict]:
+async def synth_scene_once(text: str, voice: str, rate: str, mp3_path: str) -> list[dict]:
     comm = edge_tts.Communicate(text, voice=voice, rate=rate, boundary="WordBoundary")
     word_events = []
     audio_chunks = bytearray()
@@ -66,6 +66,22 @@ async def synth_scene(text: str, voice: str, rate: str, mp3_path: str) -> list[d
         f.write(audio_chunks)
 
     return word_events
+
+
+async def synth_scene(text: str, voice: str, rate: str, mp3_path: str) -> list[dict]:
+    last_err = None
+    for attempt in range(1, 5):
+        try:
+            return await asyncio.wait_for(
+                synth_scene_once(text, voice, rate, mp3_path),
+                timeout=25.0,
+            )
+        except Exception as err:
+            last_err = err
+            wait_s = attempt * 2.0
+            print(f"  WARN edge-tts attempt {attempt}/4 failed ({type(err).__name__}: {err}), retrying in {wait_s}s...")
+            await asyncio.sleep(wait_s)
+    raise RuntimeError(f"edge-tts failed after 4 attempts: {last_err}")
 
 
 def decode_mp3_to_pcm(mp3_path: str) -> bytes:
@@ -110,6 +126,7 @@ async def build_all(args: argparse.Namespace) -> None:
             mp3_path = os.path.join(tmp_dir, f"scene_{idx:02d}_{sc_id}.mp3")
 
             raw_words = await synth_scene(text, args.voice, args.rate, mp3_path)
+            await asyncio.sleep(0.6)
             pcm = decode_mp3_to_pcm(mp3_path)
             num_samples = len(pcm) // FRAME_BYTES
             pcm = pcm[: num_samples * FRAME_BYTES]
