@@ -1,0 +1,309 @@
+name: Render 2D Cartoon Video
+
+on:
+  workflow_dispatch:
+    inputs:
+      template:
+        description: "Template folder under templates/"
+        required: false
+        default: "sleep-mask-3d"
+      voice:
+        description: "Vietnamese edge-tts voice"
+        required: false
+        default: "vi-VN-HoaiMyNeural"
+      rate:
+        description: "Speech rate"
+        required: false
+        default: "+12%"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: html-video-render-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare_audio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Verify FFmpeg & install edge-tts in venv
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          fi
+          ffmpeg -version | head -n 2
+          python3 -m venv /tmp/tts-venv
+          /tmp/tts-venv/bin/pip install -q --upgrade pip edge-tts
+
+      - name: Generate Vietnamese voiceover and timeline.json
+        env:
+          TPL: ${{ inputs.template || 'sleep-mask-3d' }}
+          VOICE: ${{ inputs.voice || 'vi-VN-HoaiMyNeural' }}
+          RATE: ${{ inputs.rate || '+12%' }}
+        run: |
+          /tmp/tts-venv/bin/python tts_build.py \
+            --template "templates/${TPL}" \
+            --voice "${VOICE}" \
+            --rate "${RATE}" \
+            --out-audio voice_master.wav \
+            --out-timeline timeline.json
+
+      - name: Synthesize SFX + soft ambient bed and mix audio_final.wav
+        run: |
+          TIMELINE_FILE=timeline.json OUT=bgm_sfx.wav node sfx.mjs
+          ffmpeg -y -i voice_master.wav -i bgm_sfx.wav \
+            -filter_complex "[0:a]volume=1.0[v];[1:a]volume=0.85[b];[v][b]amix=inputs=2:duration=first:dropout_transition=2,loudnorm=I=-14:TP=-1:LRA=11[out]" \
+            -map "[out]" -ar 48000 -ac 2 audio_final.wav
+          ls -lh voice_master.wav bgm_sfx.wav audio_final.wav timeline.json
+
+      - name: Upload audio and timeline artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cartoon-audio
+          path: |
+            timeline.json
+            audio_final.wav
+          retention-days: 3
+
+  render_shard:
+    needs: prepare_audio
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Verify Chrome and FFmpeg
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          fi
+          CHROME_BIN=""
+          for bin in /usr/bin/google-chrome /usr/bin/chromium-browser /usr/bin/chromium; do
+            if [ -x "$bin" ]; then
+              CHROME_BIN="$bin"
+              break
+            fi
+          done
+          [ -n "$CHROME_BIN" ] || { echo "No Chrome binary found" >&2; exit 1; }
+          echo "CHROME_PATH=$CHROME_BIN" >> "$GITHUB_ENV"
+
+      - name: Download timeline.json into template directory
+        uses: actions/download-artifact@v4
+        with:
+          name: cartoon-audio
+          path: audio_tmp
+
+      - name: Render shard ${{ matrix.shard }}/4 (1080x1920 Native CDP)
+        env:
+          TPL: ${{ inputs.template || 'sleep-mask-3d' }}
+        run: |
+          cp audio_tmp/timeline.json "templates/${TPL}/timeline.json"
+          SCENE_FILE="templates/${TPL}/scene.html" \
+          TIMELINE_FILE="templates/${TPL}/timeline.json" \
+          WIDTH=1080 \
+          HEIGHT=1920 \
+          SHARD_INDEX=${{ matrix.shard }} \
+          SHARD_TOTAL=4 \
+          OUT_VIDEO="shard_${{ matrix.shard }}.mp4" \
+          OUT_METRICS="metrics-shard-${{ matrix.shard }}.json" \
+          node render.mjs
+
+      - name: Upload shard artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cartoon-shard-${{ matrix.shard }}
+          path: |
+            shard_${{ matrix.shard }}.mp4
+            metrics-shard-${{ matrix.shard }}.json
+          retention-days: 3
+
+  stitch_and_publish:
+    needs: render_shard
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Verify FFmpeg
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          fi
+
+      - name: Download audio and timeline
+        uses: actions/download-artifact@v4
+        with:
+          name: cartoon-audio
+          path: audio_dir
+
+      - name: Download all 4 rendered shards
+        uses: actions/download-artifact@v4
+        with:
+          pattern: cartoon-shard-*
+          merge-multiple: true
+
+      - name: Stitch shards + mux audio + generate storyboard + QC
+        env:
+          VOICE: ${{ inputs.voice || 'vi-VN-HoaiMyNeural' }}
+          RATE: ${{ inputs.rate || '+12%' }}
+          TPL: ${{ inputs.template || 'sleep-mask-3d' }}
+        run: |
+          STITCH_START=$(date +%s%3N)
+          printf "file '%s'\n" "$(pwd)/shard_0.mp4" "$(pwd)/shard_1.mp4" "$(pwd)/shard_2.mp4" "$(pwd)/shard_3.mp4" > concat_cartoon.txt
+          ffmpeg -y -f concat -safe 0 -i concat_cartoon.txt -i audio_dir/audio_final.wav \
+            -c:v copy -c:a aac -b:a 192k -ar 48000 -ac 2 \
+            -shortest -movflags +faststart cartoon-sleep-mask.mp4
+          STITCH_END=$(date +%s%3N)
+          STITCH_MS=$((STITCH_END - STITCH_START))
+
+          PROBE=$(ffprobe -v error -show_format -show_streams cartoon-sleep-mask.mp4)
+          echo "$PROBE"
+          echo "$PROBE" | grep -q "codec_name=h264"
+          echo "$PROBE" | grep -q "codec_name=aac"
+          echo "$PROBE" | grep -qx "pix_fmt=yuv420p"
+          echo "$PROBE" | grep -qx "sample_rate=48000"
+          echo "$PROBE" | grep -qx "width=1080"
+          echo "$PROBE" | grep -qx "height=1920"
+
+          ffmpeg -v info -i cartoon-sleep-mask.mp4 -vf "blackdetect=d=0.6:pix_th=0.08" -an -f null - 2> blackdetect.log
+          if grep -q "black_start" blackdetect.log; then
+            echo "ERROR: Unexpected black segment detected:" >&2
+            cat blackdetect.log >&2
+            exit 1
+          fi
+          echo "QC passed: H.264 yuv420p + 48kHz AAC verified, zero black segments."
+
+          STITCH_MS="$STITCH_MS" node - <<'NODE'
+          import { execSync } from "node:child_process";
+          import fs from "node:fs";
+
+          const timeline = JSON.parse(fs.readFileSync("audio_dir/timeline.json", "utf8"));
+          const shards = [0, 1, 2, 3].map((i) => JSON.parse(fs.readFileSync(`metrics-shard-${i}.json`, "utf8")));
+          const minStart = Math.min(...shards.map((s) => Date.parse(s.startedAt)));
+          const maxEnd = Math.max(...shards.map((s) => Date.parse(s.finishedAt)));
+          const distributedRenderMs = maxEnd - minStart;
+          const totalFrames = shards.reduce((sum, s) => sum + s.framesRendered, 0);
+          const stitchMs = Number(process.env.STITCH_MS) || 0;
+          const endToEndWallMs = Date.now() - minStart;
+          const effectiveFps = Number((totalFrames / Math.max(0.001, distributedRenderMs / 1000)).toFixed(2));
+          const outputBytes = fs.statSync("cartoon-sleep-mask.mp4").size;
+
+          // Preview at ~35% & 3x2 Storyboard across 6 key scenes
+          const fPrev = Math.min(totalFrames - 1, Math.round(totalFrames * 0.35));
+          execSync(`ffmpeg -y -i cartoon-sleep-mask.mp4 -vf "select='eq(n,${fPrev})'" -frames:v 1 -q:v 3 cartoon-preview.jpg`, { stdio: "inherit" });
+
+          const marks = [0.06, 0.22, 0.44, 0.63, 0.79, 0.94].map((r) => Math.min(totalFrames - 1, Math.round(totalFrames * r)));
+          const sel = marks.map((n) => `eq(n,${n})`).join("+");
+          execSync(`ffmpeg -y -i cartoon-sleep-mask.mp4 -vf "select='${sel}',scale=360:-1,tile=3x2" -frames:v 1 -q:v 3 cartoon-storyboard.jpg`, { stdio: "inherit" });
+
+          const metrics = {
+            runId: process.env.GITHUB_RUN_ID,
+            generatedAt: new Date().toISOString(),
+            template: process.env.TPL,
+            voice: process.env.VOICE,
+            rate: process.env.RATE,
+            width: 1080,
+            height: 1920,
+            fps: timeline.fps || 30,
+            totalDuration: timeline.totalDuration,
+            totalFrames,
+            shards: 4,
+            workersPerRunner: shards[0].workers,
+            totalWorkers: shards.reduce((sum, s) => sum + s.workers, 0),
+            distributedRenderMs,
+            stitchMs,
+            endToEndWallMs,
+            effectiveFps,
+            outputBytes,
+          };
+          fs.writeFileSync("metrics-cartoon.json", JSON.stringify(metrics, null, 2) + "\n");
+
+          const summary = [
+            "## 2D Animated Cartoon Video — Build & QC Report",
+            "",
+            `- **Template:** \`${metrics.template}\` | **Voice:** \`${metrics.voice}\` (${metrics.rate})`,
+            `- **Specs:** ${metrics.width}×${metrics.height} @ ${metrics.fps}fps • ${metrics.totalDuration}s (${metrics.totalFrames} frames) • H.264 \`yuv420p\` + \`48kHz\` Stereo AAC`,
+            `- **Matrix Speed:** 4 runners × ${metrics.workersPerRunner} Chrome workers = **${metrics.totalWorkers} workers** → Render **${(distributedRenderMs / 1000).toFixed(2)}s** (**${effectiveFps} fps**), Stitch **${(stitchMs / 1000).toFixed(2)}s**, Size **${(outputBytes / (1024 * 1024)).toFixed(2)} MB**`,
+            `- **Streamable MP4 (GitHub Pages):** https://abcdef12100.github.io/html-video-studio/cartoon-sleep-mask.mp4`,
+            `- **Interactive Studio:** https://abcdef12100.github.io/html-video-studio/`,
+          ].join("\n") + "\n";
+
+          fs.writeFileSync("release_notes.md", summary);
+          if (process.env.GITHUB_STEP_SUMMARY) {
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+          }
+          NODE
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="cartoon-${{ github.run_id }}"
+          gh release create "$TAG" \
+            cartoon-sleep-mask.mp4 \
+            cartoon-preview.jpg \
+            cartoon-storyboard.jpg \
+            audio_dir/timeline.json \
+            metrics-cartoon.json \
+            --latest \
+            --title "2D Cartoon #${{ github.run_id }} (${{ inputs.template || 'sleep-mask-3d' }})" \
+            --notes-file release_notes.md
+
+      - name: Stage GitHub Pages site (preserving tech demo + publishing cartoon)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TPL: ${{ inputs.template || 'sleep-mask-3d' }}
+        run: |
+          mkdir -p "_site/templates/${TPL}/assets"
+          gh release download render-49751242390 \
+            -p "demo-turbo.mp4" -p "preview.jpg" -p "storyboard.jpg" -p "benchmark.json" \
+            -D _site --clobber || true
+
+          cp index.html scene.html cartoon-sleep-mask.mp4 cartoon-preview.jpg cartoon-storyboard.jpg metrics-cartoon.json _site/
+          cp "templates/${TPL}/scene.html" "_site/templates/${TPL}/scene.html"
+          cp "templates/${TPL}/assets/"* "_site/templates/${TPL}/assets/"
+          cp audio_dir/timeline.json "_site/templates/${TPL}/timeline.json"
+          ls -lh _site/
+
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "_site"
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mặt Nạ Ngủ 3D — Hoạt Hình Giải Thích 2D</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d1326;
+      font-family: "DejaVu Sans", "Liberation Sans", "Ubuntu", system-ui, -apple-system, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #viewport {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0d1326;
+    }
+    #stage {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      flex: none;
+      overflow: hidden;
+      transform-origin: center center;
+      background: #131b35;
+    }
+    #scene-svg {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1920px;
+      display: block;
+      z-index: 1;
+    }
+    .product-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+    }
+    .product-card {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      background: #ffffff;
+      border-radius: 36px;
+      box-shadow: 0 28px 70px rgba(15, 23, 42, 0.25);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      visibility: hidden;
+    }
+    .product-card img {
+      display: block;
+      object-fit: contain;
+      border-radius: 20px;
+    }
+    /* TikTok Top-Safe Caption Overlay */
+    .caption-zone {
+      position: absolute;
+      left: 68px;
+      right: 68px;
+      top: 175px;
+      z-index: 4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      pointer-events: none;
+      min-height: 180px;
+      justify-content: center;
+    }
+    .caption-line {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: baseline;
+      gap: 10px 14px;
+      line-height: 1.24;
+    }
+    .cap-word {
+      display: inline-block;
+      font-size: 54px;
+      font-weight: 900;
+      color: #ffffff;
+      -webkit-text-stroke: 10px #0f172a;
+      paint-order: stroke fill;
+      filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.55));
+      letter-spacing: -0.01em;
+    }
+    .cap-word.active {
+      color: #fde047;
+      transform: scale(1.07);
+    }
+    .cap-word.spoken {
+      color: #f8fafc;
+    }
+
+    /* Subtle scene progress bar at bottom safe zone */
+    .bottom-prog {
+      position: absolute;
+      left: 60px;
+      right: 60px;
+      bottom: 44px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      z-index: 5;
+      overflow: hidden;
+    }
+    .bottom-prog-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #fbbf24, #38bdf8, #34d399);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+  <div id="viewport">
+    <div id="stage">
+      <svg id="scene-svg" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="bg-night" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#141c38" />
+            <stop offset="100%" stop-color="#1c274d" />
+          </linearGradient>
+          <linearGradient id="bg-morning" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#f6e7d4" />
+            <stop offset="100%" stop-color="#ebd2b5" />
+          </linearGradient>
+          <linearGradient id="bg-skin" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#4e4547" />
+            <stop offset="100%" stop-color="#362e31" />
+          </linearGradient>
+          <linearGradient id="bg-studio" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#f3e6d4" />
+            <stop offset="100%" stop-color="#e4ceb2" />
+          </linearGradient>
+          <linearGradient id="beam-gold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fde68a" stop-opacity="0.72" />
+            <stop offset="100%" stop-color="#fbbf24" stop-opacity="0.06" />
+          </linearGradient>
+          <linearGradient id="beam-horiz" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#fde047" stop-opacity="0.9" />
+            <stop offset="100%" stop-color="#fb923c" stop-opacity="0.2" />
+          </linearGradient>
+          <radialGradient id="eyelid-glow" cx="50%" cy="50%" r="55%">
+            <stop offset="0%" stop-color="#fdba74" />
+            <stop offset="65%" stop-color="#ea580c" />
+            <stop offset="100%" stop-color="#9a3412" />
+          </radialGradient>
+          <radialGradient id="xray-glow" cx="50%" cy="45%" r="55%">
+            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.32" />
+            <stop offset="100%" stop-color="#0284c7" stop-opacity="0" />
+          </radialGradient>
+          <filter id="soft-glow" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="12" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+        <g id="svg-root"></g>
+      </svg>
+
+      <div class="product-layer">
+        <div class="product-card" id="card-black" style="width: 760px; height: 640px; top: 870px;">
+          <img id="img-mask-black" src="./assets/mask-black.jpg" alt="Mặt nạ ngủ 3D đen" style="width: 680px; height: 540px;" />
+        </div>
+        <div class="product-card" id="card-pink" style="width: 660px; height: 520px; top: 1210px;">
+          <img id="img-mask-pink" src="./assets/mask-pink.jpg" alt="Mặt nạ ngủ 3D hồng" style="width: 590px; height: 450px;" />
+        </div>
+      </div>
+
+      <div class="caption-zone" id="caption-zone">
+        <div class="caption-line" id="caption-line"></div>
+      </div>
+
+      <div class="bottom-prog"><div class="bottom-prog-fill" id="bottom-prog-fill"></div></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const W = 1080;
+      const H = 1920;
+      const stage = document.getElementById("stage");
+      const svgRoot = document.getElementById("svg-root");
+      const captionLine = document.getElementById("caption-line");
+      const bottomFill = document.getElementById("bottom-prog-fill");
+      const cardBlack = document.getElementById("card-black");
+      const cardPink = document.getElementById("card-pink");
+      const imgBlack = document.getElementById("img-mask-black");
+      const imgPink = document.getElementById("img-mask-pink");
+
+      const params = new URLSearchParams(window.location.search);
+      const isHeadless = params.get("headless") === "1";
+
+      function fitViewport() {
+        const vw = window.innerWidth || W;
+        const vh = window.innerHeight || H;
+        const scale = Math.min(vw / W, vh / H);
+        stage.style.transform = `scale(${scale.toFixed(6)})`;
+      }
+      fitViewport();
+      window.addEventListener("resize", fitViewport);
+
+      // Fallback default timeline if timeline.json isn't loaded yet / offline preview
+      const DEFAULT_SCRIPT = [
+        { id: "switch", text: "Bạn tắt đèn, kéo rèm, úp điện thoại rồi — nhưng sáng dậy vẫn mệt rã rời?", dur: 4.5 },
+        { id: "tired", text: "Vì phòng tối, chưa chắc đôi mắt của bạn đã thực sự được tối đâu.", dur: 4.0 },
+        { id: "eyelid_skin", text: "Da mí mắt mỏng nhất trên cơ thể — mỏng hơn rất nhiều so với da lưng hay bàn tay.", dur: 4.6 },
+        { id: "eyeball_xray", text: "Khi nhắm mắt lại, ánh sáng mờ vẫn xuyên thẳng qua mí mắt vào võng mạc.", dur: 4.2 },
+        { id: "culprits", text: "Từ ánh đèn đường lọt khe rèm, đèn wifi nhấp nháy, đến màn hình điện thoại bật sáng.", dur: 4.8 },
+        { id: "brain_wave", text: "Mỗi lần như vậy, não tưởng trời sắp sáng nên cắt vụn chu kỳ giấc ngủ sâu.", dur: 4.3 },
+        { id: "burnout", text: "Đêm nào cũng thế, ngủ đủ tám tiếng mà sáng ra đầu vẫn nặng, làm việc khó tập trung.", dur: 4.5 },
+        { id: "cardiff_study", text: "Nghiên cứu Đại học Cardiff trên tám mươi chín người cho thấy: ngủ che kín sáng năm đêm liền giúp trí nhớ và phản xạ tốt hơn rõ rệt.", dur: 6.5 },
+        { id: "flat_mask_problem", text: "Nhưng bịt mắt phẳng thông thường lại đè thẳng lên mí, mắt đảo khi ngủ mơ rất dễ cấn.", dur: 4.5 },
+        { id: "mask_3d_reveal", text: "Mặt nạ ngủ ba D bản nâng cấp thiết kế hai hốc mắt lõm sâu, chớp mắt thoải mái không hề chạm mi.", dur: 4.9 },
+        { id: "nose_seal_comfort", text: "Đệm sống mũi uốn ôm khít chặn sạch tia sáng lọt từ dưới lên, dây đai êm nhẹ chỉnh vừa mọi cỡ đầu.", dur: 5.0 },
+        { id: "finale_cta", text: "Hóa ra bạn không thiếu ngủ, chỉ là mắt chưa từng được tối thật. Giá chỉ bằng một ly trà sữa — bấm giỏ hàng ngay nhé!", dur: 6.2 },
+      ];
+
+      function buildFallbackTimeline() {
+        let cur = 0;
+        const scenes = DEFAULT_SCRIPT.map((s) => {
+          const toks = s.text.split(/\s+/).filter(Boolean);
+          const audioDur = s.dur - 0.18;
+          const step = audioDur / Math.max(1, toks.length);
+          const words = toks.map((w, i) => ({
+            text: w,
+            start: cur + i * step,
+            end: cur + (i + 1) * step,
+          }));
+          const obj = { id: s.id, start: cur, end: cur + s.dur, duration: s.dur, text: s.text, words };
+          cur += s.dur;
+          return obj;
+        });
+        return { fps: 30, totalDuration: cur, totalFrames: Math.round(cur * 30), scenes };
+      }
+
+      let TIMELINE = buildFallbackTimeline();
+
+      function waitImg(img) {
+        if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+        return new Promise((res) => {
+          img.addEventListener("load", res, { once: true });
+          img.addEventListener("error", res, { once: true });
+        });
+      }
+
+      window.__sceneReady = (async () => {
+        try {
+          const res = await fetch("./timeline.json", { cache: "no-store" });
+          if (res.ok) {
+            const parsed = await res.json();
+            if (parsed && Array.isArray(parsed.scenes) && parsed.scenes.length > 0) {
+              TIMELINE = parsed;
+            }
+          }
+        } catch {
+          // Keep fallback timeline
+        }
+        await Promise.all([waitImg(imgBlack), waitImg(imgPink)]);
+        return TIMELINE;
+      })();
+
+      // Math helpers
+      const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+      const lerp = (a, b, t) => a + (b - a) * clamp01(t);
+      const easeOut = (x) => 1 - Math.pow(1 - clamp01(x), 3);
+      const easeBack = (x) => {
+        const c = clamp01(x);
+        const c1 = 1.70158;
+        return 1 + (c1 + 1) * Math.pow(c - 1, 3) + c1 * Math.pow(c - 1, 2);
+      };
+
+      const esc = (s) =>
+        String(s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+
+      // Reusable SVG components
+      function svgClock(cx, cy, r, hourDeg, minDeg, label) {
+        const hrRad = ((hourDeg - 90) * Math.PI) / 180;
+        const mnRad = ((minDeg - 90) * Math.PI) / 180;
+        const hx = cx + Math.cos(hrRad) * (r * 0.52);
+        const hy = cy + Math.sin(hrRad) * (r * 0.52);
+        const mx = cx + Math.cos(mnRad) * (r * 0.76);
+        const my = cy + Math.sin(mnRad) * (r * 0.76);
+        return `
+          <g>
+            <circle cx="${cx}" cy="${cy}" r="${r}" fill="#ffffff" stroke="#334155" stroke-width="8" />
+            <circle cx="${cx}" cy="${cy}" r="${r - 12}" fill="none" stroke="#e2e8f0" stroke-width="2" />
+            <line x1="${cx}" y1="${cy}" x2="${hx.toFixed(1)}" y2="${hy.toFixed(1)}" stroke="#0f172a" stroke-width="8" stroke-linecap="round" />
+            <line x1="${cx}" y1="${cy}" x2="${mx.toFixed(1)}" y2="${my.toFixed(1)}" stroke="#ef4444" stroke-width="6" stroke-linecap="round" />
+            <circle cx="${cx}" cy="${cy}" r="7" fill="#0f172a" />
+            <rect x="${cx - 64}" y="${cy + r + 16}" width="128" height="44" rx="14" fill="#0f172a" stroke="#475569" stroke-width="2" />
+            <text x="${cx}" y="${cy + r + 45}" text-anchor="middle" font-size="26" font-weight="800" fill="#f8fafc">${esc(label)}</text>
+          </g>
+        `;
+      }
+
+      function svgBattery(cx, cy, pct, color, pulse = 1) {
+        const w = 134;
+        const h = 58;
+        const x = cx - w / 2;
+        const y = cy - h / 2;
+        const fillW = Math.max(8, ((w - 14) * clamp01(pct / 100)));
+        return `
+          <g transform="translate(${cx},${cy}) scale(${pulse.toFixed(3)}) translate(${-cx},${-cy})">
+            <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="#0f172a" stroke="#f8fafc" stroke-width="4" />
+            <rect x="${x + w + 2}" y="${cy - 12}" width="10" height="24" rx="4" fill="#f8fafc" />
+            <rect x="${x + 7}" y="${y + 7}" width="${fillW.toFixed(1)}" height="${h - 14}" rx="8" fill="${color}" />
+            <text x="${cx + 6}" y="${cy + 9}" text-anchor="middle" font-size="27" font-weight="900" fill="#ffffff">${Math.round(pct)}%</text>
+          </g>
+        `;
+      }
+
+      function svgBedroomBackdrop(curtainGap = 24, beamAlpha = 0.85, phoneLit = false, wifiPulse = 1, showSleeper = true) {
+        const leftCurtainW = 240 - curtainGap * 0.5;
+        const rightCurtainX = 550 + 240 + curtainGap * 0.5;
+        const rightCurtainW = 240 - curtainGap * 0.5;
+        return `
+          <rect width="1080" height="1920" fill="url(#bg-night)" />
+          <!-- Floor & baseboard -->
+          <rect x="0" y="1580" width="1080" height="340" fill="#10162c" />
+          <line x1="0" y1="1580" x2="1080" y2="1580" stroke="#25335c" stroke-width="4" />
+
+          <!-- Window frame & night skyline -->
+          <rect x="540" y="510" width="490" height="580" rx="18" fill="#0b1124" stroke="#334473" stroke-width="10" />
+          <rect x="580" y="760" width="80" height="320" fill="#162040" />
+          <rect x="680" y="670" width="110" height="410" fill="#1b284f" />
+          <rect x="815" y="790" width="95" height="290" fill="#162040" />
+          <!-- Building lit windows -->
+          <rect x="702" y="710" width="18" height="24" fill="#fbbf24" opacity="0.8" />
+          <rect x="742" y="710" width="18" height="24" fill="#fde68a" opacity="0.6" />
+          <rect x="702" y="765" width="18" height="24" fill="#fde68a" opacity="0.7" />
+          <rect x="845" y="830" width="22" height="26" fill="#fbbf24" opacity="0.85" />
+          <circle cx="910" cy="610" r="32" fill="#fde68a" opacity="0.85" />
+
+          <!-- Curtain rod & curtains -->
+          <rect x="515" y="486" width="540" height="14" rx="7" fill="#475569" />
+          <rect x="545" y="500" width="${leftCurtainW.toFixed(1)}" height="610" rx="10" fill="#4f6096" />
+          <rect x="585" y="500" width="24" height="610" fill="#415082" />
+          <rect x="655" y="500" width="24" height="610" fill="#415082" />
+          <rect x="${rightCurtainX.toFixed(1)}" y="500" width="${rightCurtainW.toFixed(1)}" height="610" rx="10" fill="#4f6096" />
+          <rect x="${(rightCurtainX + 55).toFixed(1)}" y="500" width="24" height="610" fill="#415082" />
+          <rect x="${(rightCurtainX + 135).toFixed(1)}" y="500" width="24" height="610" fill="#415082" />
+
+          <!-- Shelf & WiFi Router -->
+          <rect x="580" y="1140" width="240" height="16" rx="8" fill="#3b4973" />
+          <rect x="625" y="1090" width="150" height="50" rx="10" fill="#1e293b" stroke="#475569" stroke-width="3" />
+          <line x1="655" y1="1090" x2="645" y2="1030" stroke="#64748b" stroke-width="6" stroke-linecap="round" />
+          <line x1="745" y1="1090" x2="755" y2="1030" stroke="#64748b" stroke-width="6" stroke-linecap="round" />
+          <circle cx="660" cy="1115" r="${(7 + wifiPulse * 4).toFixed(1)}" fill="#22c55e" opacity="${(0.5 + wifiPulse * 0.5).toFixed(2)}" filter="url(#soft-glow)" />
+          <circle cx="695" cy="1115" r="6" fill="#4ade80" opacity="${(0.35 + wifiPulse * 0.65).toFixed(2)}" />
+          <circle cx="725" cy="1115" r="6" fill="#22c55e" />
+
+          <!-- Nightstand & Smartphone -->
+          <rect x="60" y="1310" width="240" height="270" rx="14" fill="#3a2c2b" stroke="#533e3d" stroke-width="4" />
+          <rect x="82" y="1335" width="196" height="90" rx="8" fill="#4a3836" />
+          <circle cx="180" cy="1380" r="8" fill="#cbd5e1" />
+          <!-- Lamp off -->
+          <rect x="135" y="1286" width="60" height="24" rx="6" fill="#475569" />
+          <rect x="159" y="1220" width="12" height="66" fill="#64748b" />
+          <polygon points="105,1220 225,1220 205,1145 125,1145" fill="#475569" stroke="#64748b" stroke-width="3" />
+          <!-- Phone on nightstand -->
+          <rect x="215" y="1282" width="76" height="28" rx="8" fill="#1e293b" stroke="#64748b" stroke-width="2" />
+          ${phoneLit ? `<rect x="220" y="1276" width="66" height="8" rx="4" fill="#7dd3fc" filter="url(#soft-glow)" />` : ""}
+
+          ${showSleeper ? `
+          <!-- Bed & Sleeping Girl Silhouette -->
+          <rect x="330" y="1160" width="46" height="440" rx="12" fill="#2a2230" />
+          <rect x="376" y="1400" width="680" height="180" rx="22" fill="#242c49" />
+          <!-- Blanket -->
+          <path d="M390 1440 Q680 1370 1050 1430 L1050 1560 L390 1560 Z" fill="#2e3b61" />
+          <!-- Pillow & Girl's Head -->
+          <ellipse cx="520" cy="1370" rx="130" ry="52" fill="#475569" />
+          <path d="M510 1340 Q620 1230 740 1320 Q785 1380 730 1420 L480 1410 Z" fill="#0f172a" />
+          <circle cx="620" cy="1335" r="76" fill="#1e293b" />
+          <path d="M552 1325 Q615 1265 695 1320 Q715 1395 620 1405 Q555 1395 552 1325 Z" fill="#e5b89b" />
+          <!-- Closed eye -->
+          <path d="M590 1345 Q606 1356 624 1345" fill="none" stroke="#1e293b" stroke-width="5" stroke-linecap="round" />
+          <!-- Golden Light Beam hitting eye -->
+          <polygon points="782,510 796,510 645,1345 585,1345" fill="url(#beam-gold)" opacity="${beamAlpha.toFixed(2)}" />
+          <circle cx="612" cy="1342" r="24" fill="#fde047" opacity="${(beamAlpha * 0.5).toFixed(2)}" filter="url(#soft-glow)" />
+          ` : ""}
+        `;
+      }
+
+      function svgGirlPortrait(mood = "tired", blinkAmount = 0, darkMask = false, greenSeal = false) {
+        // Seated girl facing forward in morning bedroom or portrait
+        const eyeClosed = mood === "sleep" || blinkAmount > 0.7;
+        return `
+          <!-- Hair back -->
+          <path d="M385 680 Q360 880 390 1040 L690 1040 Q720 880 695 680 Z" fill="#1e1b24" />
+          <!-- Pajamas -->
+          <path d="M340 1210 Q380 1030 540 1030 Q700 1030 740 1210 L760 1390 L320 1390 Z" fill="#f9a8d4" />
+          <path d="M475 1030 L540 1125 L605 1030 Z" fill="#fbcfe8" />
+          <rect x="500" y="965" width="80" height="80" rx="28" fill="#f1c7ad" />
+          <!-- Face -->
+          <path d="M415 735 Q415 615 540 615 Q665 615 665 735 Q665 925 540 975 Q415 925 415 735 Z" fill="#f5cfb8" />
+          <!-- Ears -->
+          <ellipse cx="412" cy="790" rx="18" ry="30" fill="#eab89b" />
+          <ellipse cx="668" cy="790" rx="18" ry="30" fill="#eab89b" />
+          <!-- Hair bangs & Pink Headband -->
+          <path d="M412 735 Q435 610 540 605 Q645 610 668 735 Q620 675 540 675 Q460 675 412 735 Z" fill="#1e1b24" />
+          <path d="M418 702 Q540 640 662 702 Q650 664 540 650 Q430 664 418 702 Z" fill="#f472b6" />
+          ${mood === "tired" ? `
+            <!-- Stray messy hair strands -->
+            <path d="M460 622 Q445 585 470 568" fill="none" stroke="#1e1b24" stroke-width="5" stroke-linecap="round" />
+            <path d="M590 618 Q615 582 605 562" fill="none" stroke="#1e1b24" stroke-width="5" stroke-linecap="round" />
+            <!-- Eyebrows worried -->
+            <path d="M450 742 Q475 732 505 745" fill="none" stroke="#1e1b24" stroke-width="6" stroke-linecap="round" />
+            <path d="M575 745 Q605 732 630 742" fill="none" stroke="#1e1b24" stroke-width="6" stroke-linecap="round" />
+            <!-- Dark under-eye circles -->
+            <path d="M450 806 Q478 824 506 806" fill="none" stroke="#9d7373" stroke-width="8" opacity="0.55" stroke-linecap="round" />
+            <path d="M574 806 Q602 824 630 806" fill="none" stroke="#9d7373" stroke-width="8" opacity="0.55" stroke-linecap="round" />
+            <!-- Tired half-open eyes -->
+            <ellipse cx="478" cy="784" rx="22" ry="${eyeClosed ? 2 : 12}" fill="#ffffff" />
+            <ellipse cx="602" cy="784" rx="22" ry="${eyeClosed ? 2 : 12}" fill="#ffffff" />
+            ${!eyeClosed ? `
+              <circle cx="478" cy="786" r="9" fill="#1e293b" />
+              <circle cx="602" cy="786" r="9" fill="#1e293b" />
+              <path d="M452 778 L504 778" stroke="#1e293b" stroke-width="6" stroke-linecap="round" />
+              <path d="M576 778 L628 778" stroke="#1e293b" stroke-width="6" stroke-linecap="round" />
+            ` : `
+              <path d="M454 784 Q478 796 502 784" fill="none" stroke="#1e293b" stroke-width="5" stroke-linecap="round" />
+              <path d="M578 784 Q602 796 626 784" fill="none" stroke="#1e293b" stroke-width="5" stroke-linecap="round" />
+            `}
+            <path d="M518 902 Q540 890 562 902" fill="none" stroke="#9a5b52" stroke-width="5" stroke-linecap="round" />
+          ` : mood === "happy" ? `
+            <path d="M450 740 Q478 725 505 740" fill="none" stroke="#1e1b24" stroke-width="6" stroke-linecap="round" />
+            <path d="M575 740 Q602 725 630 740" fill="none" stroke="#1e1b24" stroke-width="6" stroke-linecap="round" />
+            <circle cx="478" cy="782" r="16" fill="#1e293b" />
+            <circle cx="602" cy="782" r="16" fill="#1e293b" />
+            <circle cx="484" cy="776" r="5" fill="#ffffff" />
+            <circle cx="608" cy="776" r="5" fill="#ffffff" />
+            <ellipse cx="445" cy="825" rx="22" ry="12" fill="#fda4af" opacity="0.55" />
+            <ellipse cx="635" cy="825" rx="22" ry="12" fill="#fda4af" opacity="0.55" />
+            <path d="M505 892 Q540 924 575 892" fill="none" stroke="#be4b5a" stroke-width="6" stroke-linecap="round" />
+          ` : `
+            <!-- Peaceful sleep / mask worn -->
+            <path d="M515 898 Q540 908 565 898" fill="none" stroke="#a6635a" stroke-width="5" stroke-linecap="round" />
+          `}
+          <path d="M532 842 Q540 854 548 842" fill="none" stroke="#cf9a7e" stroke-width="4" stroke-linecap="round" />
+          ${darkMask ? `
+            <!-- Strap -->
+            <rect x="405" y="756" width="270" height="36" rx="12" fill="#1e293b" />
+            <!-- Contoured 3D Mask on face -->
+            <path d="M410 770 Q415 705 490 715 Q540 735 590 715 Q665 705 670 770 Q670 845 592 840 Q540 810 488 840 Q410 845 410 770 Z" fill="#1f2937" stroke="#374151" stroke-width="4" />
+            <ellipse cx="475" cy="775" rx="46" ry="34" fill="#111827" stroke="#4b5563" stroke-width="2" />
+            <ellipse cx="605" cy="775" rx="46" ry="34" fill="#111827" stroke="#4b5563" stroke-width="2" />
+            ${greenSeal ? `
+              <path d="M492 840 Q540 806 588 840" fill="none" stroke="#34d399" stroke-width="9" stroke-linecap="round" filter="url(#soft-glow)" />
+            ` : ""}
+          ` : ""}
+        `;
+      }
+
+      function svgEyeballCrossSection(eyelidPush = 0, maskMode = "none", dream = false, rayProgress = 0) {
+        // Side cross-section of eyelid + eyeball (right-facing optic nerve)
+        const lidX = 430 + eyelidPush;
+        return `
+          <rect width="1080" height="1920" fill="#12182d" />
+          <!-- Upper and lower skin tissue -->
+          <path d="M0 560 L${lidX} 560 Q${lidX + 45} 780 ${lidX} 960 L0 960 Z" fill="#f3c6a8" />
+          <path d="M0 960 L${lidX} 960 Q${lidX + 35} 1130 ${lidX} 1340 L0 1340 Z" fill="#edb898" />
+          <!-- Eyelashes -->
+          <path d="M${lidX - 10} 955 Q${lidX - 55} 930 ${lidX - 70} 905" fill="none" stroke="#1e293b" stroke-width="7" stroke-linecap="round" />
+          <path d="M${lidX - 10} 965 Q${lidX - 55} 990 ${lidX - 70} 1015" fill="none" stroke="#1e293b" stroke-width="7" stroke-linecap="round" />
+
+          <!-- Eyeball Socket -->
+          <circle cx="670" cy="950" r="225" fill="#ffffff" stroke="#e2e8f0" stroke-width="6" />
+          <!-- Blue Cornea & Iris -->
+          <path d="M465 860 Q420 950 465 1040" fill="#bae6fd" opacity="0.85" />
+          <ellipse cx="485" cy="950" rx="22" ry="72" fill="#38bdf8" />
+          <ellipse cx="476" cy="950" rx="10" ry="38" fill="#0f172a" />
+          <!-- Retina (Red inner arc) -->
+          <path d="M620 742 A210 210 0 0 1 620 1158" fill="none" stroke="#f87171" stroke-width="18" stroke-linecap="round" />
+          <!-- Optic Nerve -->
+          <path d="M880 915 L1080 915 L1080 985 L880 985 Z" fill="#fde047" />
+
+          ${maskMode === "none" ? `
+            <!-- 3 Golden Rays penetrating eyelid into retina -->
+            ${[-60, 0, 60].map((dy, idx) => {
+              const rxEnd = lerp(220, 880, clamp01(rayProgress * 1.4 - idx * 0.08));
+              return `
+                <line x1="120" y1="${950 + dy}" x2="${rxEnd.toFixed(0)}" y2="${950 + dy}" stroke="#fde047" stroke-width="12" stroke-linecap="round" opacity="0.92" filter="url(#soft-glow)" />
+                <circle cx="${Math.min(1060, 880 + ((rayProgress * 280) % 190)).toFixed(0)}" cy="950" r="14" fill="#fef08a" filter="url(#soft-glow)" />
+              `;
+            }).join("")}
+          ` : maskMode === "flat" ? `
+            <!-- Flat mask compressing inward -->
+            <path d="M350 530 Q${lidX - 18} 950 350 1370" fill="none" stroke="#334155" stroke-width="34" stroke-linecap="round" />
+            <!-- Red compression aura -->
+            <ellipse cx="${lidX + 10}" cy="950" rx="26" ry="110" fill="#ef4444" opacity="0.65" filter="url(#soft-glow)" />
+            <!-- Red arrows pushing right -->
+            <text x="230" y="975" font-size="90" font-weight="900" fill="#ef4444">&raquo;</text>
+            ${dream ? `
+              <ellipse cx="265" cy="705" rx="92" ry="58" fill="#ffffff" opacity="0.92" />
+              <circle cx="345" cy="775" r="14" fill="#ffffff" opacity="0.88" />
+              <circle cx="372" cy="805" r="9" fill="#ffffff" opacity="0.85" />
+              <path d="M250 680 A26 26 0 1 0 284 718 A20 20 0 1 1 250 680 Z" fill="#fbbf24" />
+              <rect x="295" y="1030" width="210" height="80" rx="20" fill="#ef4444" />
+              <text x="400" y="1086" text-anchor="middle" font-size="44" font-weight="900" fill="#ffffff">CẤN!</text>
+            ` : ""}
+          ` : `
+            <!-- 3D Contoured Mask arching cleanly OVER eye socket (zero contact) -->
+            <path d="M365 560 L365 730 Q215 950 365 1170 L365 1340" fill="none" stroke="#1e293b" stroke-width="38" stroke-linecap="round" />
+            <path d="M365 730 Q215 950 365 1170" fill="none" stroke="#34d399" stroke-width="8" stroke-dasharray="14 10" />
+            <!-- Green Safe Check Circle -->
+            <circle cx="320" cy="950" r="36" fill="#22c55e" />
+            <path d="M302 950 L315 964 L340 936" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+          `}
+        `;
+      }
+
+      // Render current scene artwork deterministically
+      function renderSceneArt(scene, p, t) {
+        const id = scene.id;
+        cardBlack.style.opacity = "0";
+        cardBlack.style.visibility = "hidden";
+        cardPink.style.opacity = "0";
+        cardPink.style.visibility = "hidden";
+
+        if (id === "switch") {
+          const armSwing = easeOut(clamp01(p / 0.25));
+          const switched = p >= 0.14;
+          const beamAlpha = switched ? easeOut(clamp01((p - 0.14) / 0.3)) * 0.9 : 0;
+          const handY = lerp(1280, 915, armSwing);
+          const handX = lerp(490, 445, armSwing);
+          const clockStage = p < 0.35 ? { h: 315, m: 180, lbl: "22:30" } : p < 0.7 ? { h: 325, m: 300, lbl: "22:50" } : { h: 105, m: 180, lbl: "03:30" };
+          const curtainGap = switched ? 26 : 120 * (1 - armSwing) + 26;
+          return `
+            ${svgBedroomBackdrop(curtainGap, beamAlpha, true, 0.5 + 0.5 * Math.sin(t * 6), true)}
+            <!-- Wall Light Switch -->
+            <rect x="345" y="745" width="96" height="146" rx="14" fill="#cbd5e1" stroke="#64748b" stroke-width="4" />
+            <rect x="374" y="${switched ? 802 : 778}" width="38" height="58" rx="6" fill="#94a3b8" />
+            <!-- Clock -->
+            ${svgClock(185, 680, 68, clockStage.h, clockStage.m, clockStage.lbl)}
+            <!-- Arm & Hand reaching switch (slides away cleanly after p>0.48) -->
+            <g opacity="${(p < 0.45 ? 1 : clamp01(1 - (p - 0.45) / 0.15)).toFixed(2)}">
+              <path d="M${handX + 80} 1660 L${handX + 18} ${handY + 60} L${handX - 58} ${handY + 45} L${handX - 10} 1660 Z" fill="#f472b6" />
+              <circle cx="${handX - 18}" cy="${handY + 20}" r="36" fill="#f3c6a8" />
+              <rect x="${handX - 38}" y="${handY - 36}" width="24" height="65" rx="12" fill="#f3c6a8" />
+            </g>
+            ${p >= 0.12 && p < 0.52 ? `
+              <g transform="translate(560, 775) scale(${(0.75 + 0.3 * easeBack((p - 0.12) / 0.18)).toFixed(3)})">
+                <text x="0" y="0" font-size="68" font-weight="900" fill="#fde047" stroke="#0f172a" stroke-width="10" paint-order="stroke">TÁCH!</text>
+              </g>
+            ` : ""}
+          `;
+        }
+
+        if (id === "tired") {
+          const blink = Math.abs(Math.sin(t * 2.1));
+          const batPulse = 1 + 0.05 * Math.sin(t * 8);
+          return `
+            <rect width="1080" height="1920" fill="url(#bg-morning)" />
+            <!-- Sunny Morning Window -->
+            <rect x="650" y="470" width="350" height="520" rx="14" fill="#fef3c7" stroke="#b48a64" stroke-width="14" />
+            <line x1="825" y1="470" x2="825" y2="990" stroke="#b48a64" stroke-width="10" />
+            <line x1="650" y1="730" x2="1000" y2="730" stroke="#b48a64" stroke-width="10" />
+            <!-- Framed Picture -->
+            <rect x="95" y="550" width="210" height="260" rx="8" fill="#ffffff" stroke="#a67c52" stroke-width="12" />
+            <rect x="115" y="570" width="170" height="220" fill="#bae6fd" />
+            <polygon points="115,790 190,670 250,790" fill="#86efac" />
+            <polygon points="180,790 235,695 285,790" fill="#4ade80" />
+            <!-- Bed Headboard & Blanket -->
+            <rect x="140" y="1080" width="800" height="460" rx="28" fill="#9a7250" />
+            ${svgGirlPortrait("tired", blink, false, false)}
+            <path d="M100 1320 Q540 1245 980 1320 L980 1920 L100 1920 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="6" />
+            ${svgBattery(540, 520, 20, "#ef4444", batPulse)}
+          `;
+        }
+
+        if (id === "eyelid_skin") {
+          if (p < 0.45) {
+            const beamOp = 0.55 + 0.35 * Math.sin(t * 5);
+            return `
+              <rect width="1080" height="1920" fill="url(#bg-skin)" />
+              <!-- Arched Eyebrow -->
+              <path d="M160 660 Q540 545 920 620" fill="none" stroke="#181216" stroke-width="46" stroke-linecap="round" />
+              <!-- Translucent Glowing Closed Eyelid -->
+              <path d="M190 950 Q540 740 890 950 Q890 1120 540 1135 Q190 1120 190 950 Z" fill="url(#eyelid-glow)" />
+              <!-- Fine Capillaries -->
+              <path d="M310 980 Q440 960 540 990 Q690 965 780 995" fill="none" stroke="#9a3412" stroke-width="4" opacity="0.65" />
+              <path d="M470 905 L520 975 M640 895 L610 970" fill="none" stroke="#9a3412" stroke-width="3" opacity="0.55" />
+              <!-- Lower lash line -->
+              <path d="M175 1125 Q540 1155 905 1125" fill="none" stroke="#181216" stroke-width="14" stroke-linecap="round" />
+              ${Array.from({ length: 18 }, (_, i) => {
+                const lx = 210 + i * 38;
+                return `<line x1="${lx}" y1="1132" x2="${lx - 8}" y2="1176" stroke="#181216" stroke-width="6" stroke-linecap="round" />`;
+              }).join("")}
+              <!-- Piercing golden light shaft -->
+              <polygon points="80,450 280,450 760,1260 520,1260" fill="url(#beam-gold)" opacity="${beamOp.toFixed(2)}" />
+            `;
+          } else {
+            const raysP = easeOut((p - 0.45) / 0.35);
+            return `
+              <rect width="1080" height="1920" fill="#131b35" />
+              <!-- Overhead Hanging Lamp -->
+              <line x1="540" y1="360" x2="540" y2="545" stroke="#64748b" stroke-width="8" />
+              <path d="M445 615 Q540 525 635 615 Z" fill="#475569" />
+              <circle cx="540" cy="620" r="24" fill="#fde047" filter="url(#soft-glow)" />
+              <polygon points="480,620 600,620 980,1040 100,1040" fill="url(#beam-gold)" opacity="${(0.55 * raysP).toFixed(2)}" />
+
+              <!-- 3 Skin Thickness Histological Diagrams -->
+              <!-- 1. LƯNG (Thick) -->
+              <rect x="130" y="905" width="220" height="240" rx="18" fill="#fef08a" stroke="#f59e0b" stroke-width="3" />
+              <rect x="130" y="905" width="220" height="90" rx="12" fill="#f9a8d4" />
+              <rect x="130" y="905" width="220" height="28" rx="10" fill="#fed7aa" />
+              <rect x="155" y="1215" width="170" height="58" rx="29" fill="#0f172a" stroke="#64748b" stroke-width="3" />
+              <text x="240" y="1254" text-anchor="middle" font-size="28" font-weight="800" fill="#ffffff">LƯNG</text>
+
+              <!-- 2. BÀN TAY (Medium) -->
+              <rect x="430" y="905" width="220" height="150" rx="18" fill="#fef08a" stroke="#f59e0b" stroke-width="3" />
+              <rect x="430" y="905" width="220" height="68" rx="12" fill="#f9a8d4" />
+              <rect x="430" y="905" width="220" height="24" rx="10" fill="#fed7aa" />
+              <rect x="445" y="1215" width="190" height="58" rx="29" fill="#0f172a" stroke="#64748b" stroke-width="3" />
+              <text x="540" y="1254" text-anchor="middle" font-size="28" font-weight="800" fill="#ffffff">BÀN TAY</text>
+
+              <!-- 3. MÍ MẮT (Paper-thin + Rays shooting straight through) -->
+              <rect x="720" y="905" width="230" height="32" rx="16" fill="#fed7aa" stroke="#fbbf24" stroke-width="5" />
+              ${Array.from({ length: 5 }, (_, i) => {
+                const rx = 748 + i * 44;
+                const ry2 = lerp(940, 1185, raysP);
+                return `<line x1="${rx}" y1="940" x2="${rx}" y2="${ry2.toFixed(0)}" stroke="#fde047" stroke-width="7" stroke-linecap="round" opacity="0.9" />`;
+              }).join("")}
+              <rect x="735" y="1215" width="200" height="58" rx="29" fill="#0f172a" stroke="#fbbf24" stroke-width="4" />
+              <text x="835" y="1254" text-anchor="middle" font-size="28" font-weight="900" fill="#fde047">MÍ MẮT</text>
+            `;
+          }
+        }
+
+        if (id === "eyeball_xray") {
+          return svgEyeballCrossSection(0, "none", false, clamp01(p * 1.15));
+        }
+
+        if (id === "culprits") {
+          const c1 = easeOut(clamp01(p / 0.25));
+          const c2 = easeOut(clamp01((p - 0.28) / 0.25));
+          const c3 = easeOut(clamp01((p - 0.55) / 0.25));
+          return `
+            ${svgBedroomBackdrop(28, 0.9, c3 > 0.2, 0.6 + 0.4 * Math.sin(t * 10), true)}
+            <!-- Highlight Pill 1: ĐÈN ĐƯỜNG -->
+            <g opacity="${c1.toFixed(2)}" transform="translate(790, 740) scale(${(0.8 + 0.2 * c1).toFixed(2)})">
+              <circle cx="0" cy="0" r="105" fill="rgba(251,191,36,0.22)" stroke="#fbbf24" stroke-width="5" />
+              <rect x="-125" y="118" width="250" height="58" rx="29" fill="#0f172a" stroke="#fbbf24" stroke-width="4" />
+              <text x="0" y="157" text-anchor="middle" font-size="29" font-weight="900" fill="#fde047">ĐÈN ĐƯỜNG</text>
+            </g>
+            <!-- Highlight Pill 2: ĐÈN WIFI -->
+            <g opacity="${c2.toFixed(2)}" transform="translate(690, 1115) scale(${(0.8 + 0.2 * c2).toFixed(2)})">
+              <circle cx="0" cy="0" r="95" fill="rgba(34,197,94,0.22)" stroke="#4ade80" stroke-width="5" />
+              <rect x="-110" y="106" width="220" height="58" rx="29" fill="#0f172a" stroke="#4ade80" stroke-width="4" />
+              <text x="0" y="145" text-anchor="middle" font-size="29" font-weight="900" fill="#86efac">ĐÈN WIFI</text>
+            </g>
+            <!-- Highlight Pill 3: ĐIỆN THOẠI -->
+            <g opacity="${c3.toFixed(2)}" transform="translate(250, 1290) scale(${(0.8 + 0.2 * c3).toFixed(2)})">
+              <circle cx="0" cy="0" r="95" fill="rgba(56,189,248,0.25)" stroke="#38bdf8" stroke-width="5" />
+              <rect x="-125" y="106" width="250" height="58" rx="29" fill="#0f172a" stroke="#38bdf8" stroke-width="4" />
+              <text x="0" y="145" text-anchor="middle" font-size="29" font-weight="900" fill="#7dd3fc">ĐIỆN THOẠI</text>
+            </g>
+          `;
+        }
+
+        if (id === "brain_wave") {
+          const sunRise = easeOut(clamp01((p - 0.15) / 0.45));
+          const broken = p >= 0.42;
+          // Smooth sine path vs jagged fragmented wave
+          const smoothPts = [];
+          const brokenPts = [];
+          for (let i = 0; i <= 32; i++) {
+            const x = 350 + i * 14.5;
+            const ySm = 1410 + Math.sin(i * 0.55 + t * 2.5) * 65;
+            const yBr = 1410 + Math.sin(i * 1.1 + t * 5) * 28 - 40;
+            smoothPts.push(`${i === 0 ? "M" : "L"}${x.toFixed(1)},${ySm.toFixed(1)}`);
+            brokenPts.push(`${i === 0 ? "M" : "L"}${x.toFixed(1)},${yBr.toFixed(1)}`);
+          }
+          return `
+            <rect width="1080" height="1920" fill="#0e162e" />
+            <circle cx="540" cy="820" r="360" fill="url(#xray-glow)" />
+            <!-- X-Ray Side Head Silhouette -->
+            <path d="M360 880 Q350 610 580 570 Q790 560 820 770 Q830 890 770 980 Q760 1120 650 1160 L470 1160 Q450 1030 410 990 Q365 950 360 880 Z"
+                  fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-width="7" filter="url(#soft-glow)" />
+            <!-- Brain Inside -->
+            <path d="M445 780 Q440 645 585 635 Q735 645 740 775 Q740 890 615 900 Q460 905 445 780 Z"
+                  fill="rgba(168,85,247,0.22)" stroke="#7dd3fc" stroke-width="4" />
+            <!-- Rising Sun inside Brain -->
+            <circle cx="595" cy="${lerp(850, 760, sunRise).toFixed(1)}" r="${(45 * sunRise + 18).toFixed(1)}" fill="#fde047" opacity="${(0.35 + 0.65 * sunRise).toFixed(2)}" filter="url(#soft-glow)" />
+            ${sunRise > 0.3 ? `<text x="770" y="690" font-size="82" font-weight="900" fill="#fde047">?</text>` : ""}
+            <!-- Incoming 3 Colored Beams -->
+            <line x1="80" y1="680" x2="415" y2="835" stroke="#fbbf24" stroke-width="9" opacity="0.85" />
+            <line x1="80" y1="790" x2="415" y2="845" stroke="#4ade80" stroke-width="9" opacity="0.85" />
+            <line x1="80" y1="900" x2="415" y2="855" stroke="#e0f2fe" stroke-width="9" opacity="0.85" />
+
+            <!-- Sleep Wave Monitor Card -->
+            <rect x="130" y="1245" width="820" height="310" rx="30" fill="#172344" stroke="#334155" stroke-width="4" />
+            <text x="200" y="1335" font-size="30" font-weight="800" fill="#cbd5e1">THỨC</text>
+            <text x="200" y="1495" font-size="30" font-weight="800" fill="#67e8f9">SÂU</text>
+            <line x1="330" y1="1325" x2="880" y2="1325" stroke="#334155" stroke-width="2" />
+            <line x1="330" y1="1485" x2="880" y2="1485" stroke="#334155" stroke-width="2" />
+            <path d="${broken ? brokenPts.join(" ") : smoothPts.join(" ")}"
+                  fill="none" stroke="${broken ? "#f87171" : "#38bdf8"}" stroke-width="9"
+                  stroke-dasharray="${broken ? "24 14" : "none"}" stroke-linecap="round" filter="url(#soft-glow)" />
+          `;
+        }
+
+        if (id === "burnout") {
+          const dayNum = p < 0.35 ? "11" : p < 0.7 ? "12" : "13";
+          const cloudDrop = easeOut(clamp01(p / 0.4));
+          const xPop = easeBack(clamp01((p - 0.5) / 0.25));
+          return `
+            <rect width="1080" height="1920" fill="url(#bg-morning)" />
+            <rect x="140" y="1080" width="800" height="460" rx="28" fill="#9a7250" />
+            ${svgGirlPortrait("tired", 0.2, false, false)}
+            <path d="M100 1320 Q540 1245 980 1320 L980 1920 L100 1920 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="6" />
+            ${svgBattery(540, 520, 20, "#ef4444", 1)}
+
+            <!-- Grey Storm Cloud Over Head -->
+            <g opacity="${(cloudDrop * 0.85).toFixed(2)}" transform="translate(0, ${((1 - cloudDrop) * -40).toFixed(1)})">
+              <ellipse cx="470" cy="630" rx="110" ry="62" fill="#64748b" />
+              <ellipse cx="565" cy="615" rx="120" ry="70" fill="#475569" />
+              <ellipse cx="645" cy="635" rx="95" ry="56" fill="#64748b" />
+            </g>
+
+            <!-- Flipping Calendar -->
+            <g transform="translate(760, 480)">
+              <rect x="0" y="0" width="210" height="230" rx="24" fill="#ffffff" stroke="#cbd5e1" stroke-width="5" />
+              <path d="M0 24 Q0 0 24 0 L186 0 Q210 0 210 24 L210 68 L0 68 Z" fill="#ef4444" />
+              <text x="105" y="45" text-anchor="middle" font-size="26" font-weight="800" fill="#ffffff">2026 &bull; T12</text>
+              <text x="105" y="170" text-anchor="middle" font-size="92" font-weight="900" fill="#0f172a">${dayNum}</text>
+            </g>
+
+            <!-- Brain fog / work pills crossed out -->
+            <g transform="translate(540, 1520)">
+              <rect x="-330" y="-45" width="180" height="84" rx="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="4" />
+              <text x="-240" y="10" text-anchor="middle" font-size="38" font-weight="900" fill="#334155">ABC</text>
+              <rect x="-90" y="-45" width="180" height="84" rx="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="4" />
+              <text x="0" y="10" text-anchor="middle" font-size="38" font-weight="900" fill="#334155">x&sup2;</text>
+              <rect x="150" y="-45" width="180" height="84" rx="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="4" />
+              <text x="240" y="10" text-anchor="middle" font-size="36" font-weight="900" fill="#334155">FOCUS</text>
+              ${p >= 0.48 ? `
+                <g transform="translate(340, -55) scale(${xPop.toFixed(2)})">
+                  <circle cx="0" cy="0" r="38" fill="#ef4444" />
+                  <path d="M-14 -14 L14 14 M14 -14 L-14 14" stroke="#ffffff" stroke-width="8" stroke-linecap="round" />
+                </g>
+              ` : ""}
+            </g>
+          `;
+        }
+
+        if (id === "cardiff_study") {
+          const header = `
+            <rect width="1080" height="1920" fill="#131c38" />
+            <rect x="90" y="455" width="900" height="130" rx="28" fill="#f8fafc" />
+            <rect x="128" y="485" width="70" height="70" rx="14" fill="#1e293b" />
+            <path d="M142 540 L142 505 L163 492 L184 505 L184 540 Z" fill="#93c5fd" />
+            <text x="225" y="516" font-size="36" font-weight="900" fill="#0f172a">ĐẠI HỌC CARDIFF</text>
+            <text x="225" y="558" font-size="27" font-weight="600" fill="#475569">(Anh) &bull; Tạp chí Sleep 2023</text>
+          `;
+          if (p < 0.48) {
+            const visibleCount = Math.min(89, Math.max(1, Math.round(easeOut(p / 0.34) * 89)));
+            const moons = Math.min(5, Math.max(0, Math.round((p - 0.16) / 0.055)));
+            let peopleSvg = "";
+            for (let idx = 0; idx < 89; idx++) {
+              const col = idx % 10;
+              const row = Math.floor(idx / 10);
+              const px = 140 + col * 88;
+              const py = 700 + row * 72;
+              const vis = idx < visibleCount ? 1 : 0.08;
+              peopleSvg += `
+                <g opacity="${vis}">
+                  <circle cx="${px}" cy="${py}" r="16" fill="#e5b89b" />
+                  <path d="M${px - 22} ${py + 44} Q${px - 22} ${py + 18} ${px} ${py + 18} Q${px + 22} ${py + 18} ${px + 22} ${py + 44} Z" fill="#818cf8" />
+                </g>
+              `;
+            }
+            let moonSvg = "";
+            for (let m = 0; m < 5; m++) {
+              const mx = 300 + m * 120;
+              const my = 1445;
+              const lit = m < moons;
+              moonSvg += `<path d="M${mx - 8} ${my - 26} A30 30 0 1 0 ${mx + 28} ${my + 16} A22 22 0 1 1 ${mx - 8} ${my - 26} Z" fill="${lit ? "#fde047" : "#334155"}" />`;
+            }
+            return `
+              ${header}
+              ${peopleSvg}
+              <rect x="340" y="1340" width="400" height="66" rx="33" fill="#0f172a" stroke="#fbbf24" stroke-width="4" />
+              <text x="540" y="1384" text-anchor="middle" font-size="34" font-weight="900" fill="#fde047">${visibleCount} NGƯỜI</text>
+              ${moonSvg}
+            `;
+          } else {
+            const barRise = easeOut((p - 0.48) / 0.35);
+            const greenH = Math.round(barRise * 250);
+            const greyH = Math.round(barRise * 120);
+            return `
+              ${header}
+              <!-- Left Avatar: CHE KÍN -->
+              <circle cx="315" cy="835" r="135" fill="#1e293b" stroke="#34d399" stroke-width="6" />
+              <circle cx="315" cy="835" r="78" fill="#f1c7ad" />
+              <rect x="235" y="795" width="160" height="58" rx="24" fill="#0f172a" />
+              <rect x="210" y="995" width="210" height="60" rx="30" fill="#0f172a" stroke="#34d399" stroke-width="4" />
+              <text x="315" y="1036" text-anchor="middle" font-size="30" font-weight="900" fill="#4ade80">CHE KÍN</text>
+
+              <!-- Right Avatar: LỌT SÁNG -->
+              <circle cx="765" cy="835" r="135" fill="#1e293b" stroke="#fb923c" stroke-width="6" />
+              <circle cx="765" cy="835" r="78" fill="#f1c7ad" />
+              <rect x="685" y="795" width="160" height="58" rx="24" fill="#334155" />
+              <ellipse cx="732" cy="824" rx="22" ry="14" fill="#fb923c" opacity="0.85" />
+              <ellipse cx="798" cy="824" rx="22" ry="14" fill="#fb923c" opacity="0.85" />
+              <rect x="655" y="995" width="220" height="60" rx="30" fill="#0f172a" stroke="#fb923c" stroke-width="4" />
+              <text x="765" y="1036" text-anchor="middle" font-size="30" font-weight="900" fill="#fdba74">LỌT SÁNG</text>
+
+              <!-- Bars Comparison: NHỚ -->
+              <rect x="255" y="1140" width="120" height="280" rx="18" fill="#1e293b" />
+              <rect x="255" y="${1420 - greenH}" width="120" height="${greenH}" rx="18" fill="#4ade80" />
+              <text x="540" y="1295" text-anchor="middle" font-size="32" font-weight="900" fill="#ffffff">NHỚ</text>
+              <rect x="705" y="1140" width="120" height="280" rx="18" fill="#1e293b" />
+              <rect x="705" y="${1420 - greyH}" width="120" height="${greyH}" rx="18" fill="#64748b" />
+
+              <!-- Reflex Indicator: PHẢN XẠ -->
+              <circle cx="315" cy="1485" r="32" fill="#22c55e" />
+              <path d="M298 1485 L310 1498 L334 1472" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" />
+              <text x="540" y="1496" text-anchor="middle" font-size="32" font-weight="900" fill="#fde047">PHẢN XẠ</text>
+              <circle cx="765" cy="1485" r="28" fill="#334155" stroke="#64748b" stroke-width="4" />
+            `;
+          }
+        }
+
+        if (id === "flat_mask_problem") {
+          const push = easeOut(clamp01(p / 0.45)) * 22;
+          return svgEyeballCrossSection(push, "flat", p >= 0.45, 0);
+        }
+
+        if (id === "mask_3d_reveal") {
+          if (p < 0.56) {
+            const pop = easeBack(clamp01(p / 0.25));
+            const pulse = 1 + 0.08 * Math.sin(t * 7);
+            cardBlack.style.opacity = clamp01(pop).toFixed(3);
+            cardBlack.style.visibility = "visible";
+            cardBlack.style.top = "920px";
+            cardBlack.style.transform = `translate(-50%, -50%) scale(${(0.9 + 0.1 * pop).toFixed(3)})`;
+            return `
+              <rect width="1080" height="1920" fill="url(#bg-studio)" />
+              <rect x="330" y="1295" width="420" height="72" rx="36" fill="#1e293b" />
+              <text x="540" y="1342" text-anchor="middle" font-size="34" font-weight="900" fill="#fde047">BẢN NÂNG CẤP 3D</text>
+              <!-- Green Dashed Highlight Circles over bottom eye cups -->
+              <g opacity="${(p > 0.22 ? 1 : 0)}">
+                <circle cx="425" cy="1038" r="${(78 * pulse).toFixed(1)}" fill="none" stroke="#22c55e" stroke-width="9" stroke-dasharray="18 12" />
+                <circle cx="655" cy="1028" r="${(78 * pulse).toFixed(1)}" fill="none" stroke="#22c55e" stroke-width="9" stroke-dasharray="18 12" />
+              </g>
+            `;
+          } else {
+            return svgEyeballCrossSection(0, "3d", false, 0);
+          }
+        }
+
+        if (id === "nose_seal_comfort") {
+          if (p < 0.5) {
+            const hit = clamp01((p - 0.12) / 0.35);
+            return `
+              <rect width="1080" height="1920" fill="#cbd5e1" />
+              ${svgGirlPortrait("sleep", 1, true, true)}
+              <path d="M100 1320 Q540 1245 980 1320 L980 1920 L100 1920 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="6" />
+              <!-- Blocked / Deflected 3 Colored Light Rays -->
+              <line x1="80" y1="610" x2="435" y2="800" stroke="#fbbf24" stroke-width="11" stroke-linecap="round" />
+              <line x1="1000" y1="610" x2="645" y2="800" stroke="#4ade80" stroke-width="11" stroke-linecap="round" />
+              <line x1="180" y1="1150" x2="510" y2="835" stroke="#ffffff" stroke-width="11" stroke-linecap="round" />
+              ${hit > 0 ? `
+                <circle cx="435" cy="800" r="${(14 + 22 * Math.sin(hit * Math.PI)).toFixed(1)}" fill="#fde047" opacity="0.85" />
+                <circle cx="645" cy="800" r="${(14 + 22 * Math.sin(hit * Math.PI)).toFixed(1)}" fill="#4ade80" opacity="0.85" />
+                <circle cx="515" cy="832" r="${(16 + 24 * Math.sin(hit * Math.PI)).toFixed(1)}" fill="#34d399" opacity="0.9" />
+              ` : ""}
+            `;
+          } else {
+            const pop = easeBack(clamp01((p - 0.5) / 0.22));
+            const arrowMove = Math.sin(t * 7) * 14;
+            cardPink.style.opacity = clamp01(pop).toFixed(3);
+            cardPink.style.visibility = "visible";
+            cardPink.style.top = "1020px";
+            cardPink.style.transform = `translate(-50%, -50%) scale(${(0.9 + 0.1 * pop).toFixed(3)})`;
+            return `
+              <rect width="1080" height="1920" fill="url(#bg-studio)" />
+              ${svgClock(210, 585, 62, 165, 180, "05:30")}
+              <circle cx="870" cy="585" r="48" fill="#22c55e" />
+              <path d="M846 585 L864 603 L896 567" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />
+              <!-- Green Adjustable Strap Arrows -->
+              <g transform="translate(${arrowMove.toFixed(1)}, 0)">
+                <path d="M295 1410 L215 1410 M240 1385 L210 1410 L240 1435" fill="none" stroke="#22c55e" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M785 1410 L865 1410 M840 1385 L870 1410 L840 1435" fill="none" stroke="#22c55e" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+                <rect x="330" y="1376" width="420" height="68" rx="34" fill="#1e293b" />
+                <text x="540" y="1421" text-anchor="middle" font-size="31" font-weight="900" fill="#86efac">DÂY CO GIÃN ÊM NHẸ</text>
+              </g>
+            `;
+          }
+        }
+
+        if (id === "finale_cta") {
+          if (p < 0.35) {
+            // Girl waking up 100% charged & refreshed!
+            const sp = 0.6 + 0.4 * Math.sin(t * 9);
+            return `
+              <rect width="1080" height="1920" fill="url(#bg-morning)" />
+              <rect x="650" y="470" width="350" height="520" rx="14" fill="#fef3c7" stroke="#b48a64" stroke-width="14" />
+              <rect x="140" y="1080" width="800" height="460" rx="28" fill="#9a7250" />
+              ${svgGirlPortrait("happy", 0, true, false)}
+              <path d="M100 1320 Q540 1245 980 1320 L980 1920 L100 1920 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="6" />
+              ${svgBattery(540, 520, 100, "#22c55e", 1 + 0.04 * Math.sin(t * 6))}
+              <text x="275" y="760" font-size="68" opacity="${sp.toFixed(2)}" fill="#fbbf24">&#10022;</text>
+              <text x="795" y="780" font-size="68" opacity="${sp.toFixed(2)}" fill="#fbbf24">&#10022;</text>
+            `;
+          } else if (p < 0.75) {
+            // Product = 1 Bubble Tea + Bouncing Pink Giỏ Hàng Button
+            const pop = easeBack(clamp01((p - 0.35) / 0.18));
+            const btnBounce = 1 + 0.06 * Math.sin(t * 8);
+            cardBlack.style.opacity = clamp01(pop).toFixed(3);
+            cardBlack.style.visibility = "visible";
+            cardBlack.style.top = "785px";
+            cardBlack.style.transform = `translate(-50%, -50%) scale(0.86)`;
+            return `
+              <rect width="1080" height="1920" fill="url(#bg-studio)" />
+              <!-- "=" & Cute SVG Bubble Tea Cup -->
+              <text x="345" y="1295" text-anchor="middle" font-size="88" font-weight="900" fill="#1e293b">=</text>
+              <g transform="translate(540, 1260)">
+                <rect x="-12" y="-135" width="22" height="100" rx="8" fill="#fb7185" transform="rotate(14)" />
+                <polygon points="-62,-45 62,-45 48,105 -48,105" fill="#fde68a" stroke="#92400e" stroke-width="5" />
+                <rect x="-70" y="-58" width="140" height="22" rx="11" fill="#ffffff" stroke="#92400e" stroke-width="4" />
+                <circle cx="-22" cy="76" r="11" fill="#451a03" />
+                <circle cx="8" cy="82" r="11" fill="#451a03" />
+                <circle cx="32" cy="70" r="11" fill="#451a03" />
+                <circle cx="-6" cy="54" r="11" fill="#451a03" />
+              </g>
+              <!-- Bouncing Pink Giỏ Hàng CTA -->
+              <g transform="translate(540, 1510) scale(${btnBounce.toFixed(3)})">
+                <rect x="-245" y="-55" width="490" height="110" rx="30" fill="#f43f5e" filter="url(#soft-glow)" />
+                <text x="0" y="16" text-anchor="middle" font-size="48" font-weight="900" fill="#ffffff">&#128722; Giỏ hàng ngay</text>
+              </g>
+            `;
+          } else {
+            // Engagement recap question: ĐÈN ĐƯỜNG vs ĐIỆN THOẠI
+            const cPop = easeBack(clamp01((p - 0.75) / 0.16));
+            return `
+              ${svgBedroomBackdrop(28, 0.9, true, 0.7, true)}
+              <g transform="translate(300, 1015) scale(${cPop.toFixed(3)})">
+                <circle cx="0" cy="0" r="165" fill="#f8fafc" stroke="#fbbf24" stroke-width="10" />
+                <path d="M-25 80 L-25 -75 Q-25 -105 15 -105 L45 -105" fill="none" stroke="#1e293b" stroke-width="16" stroke-linecap="round" />
+                <polygon points="10,-98 80,-98 110,10 -20,10" fill="#fde047" opacity="0.65" />
+                <text x="0" y="218" text-anchor="middle" font-size="32" font-weight="900" fill="#ffffff">ĐÈN ĐƯỜNG</text>
+              </g>
+              <g transform="translate(780, 1015) scale(${cPop.toFixed(3)})">
+                <circle cx="0" cy="0" r="165" fill="#f8fafc" stroke="#38bdf8" stroke-width="10" />
+                <rect x="-52" y="-92" width="104" height="184" rx="18" fill="#0f172a" />
+                <rect x="-40" y="-76" width="80" height="148" rx="10" fill="#7dd3fc" />
+                <text x="0" y="218" text-anchor="middle" font-size="32" font-weight="900" fill="#ffffff">ĐIỆN THOẠI</text>
+              </g>
+            `;
+          }
+        }
+
+        return "";
+      }
+
+      // Render word-by-word highlighted caption phrase
+      function renderCaption(scene, t) {
+        const words = scene.words || [];
+        if (words.length === 0) {
+          captionLine.innerHTML = "";
+          return;
+        }
+        // Find active word index
+        let activeIdx = -1;
+        for (let i = 0; i < words.length; i++) {
+          if (t >= words[i].start && t <= words[i].end) {
+            activeIdx = i;
+            break;
+          }
+          if (t > words[i].end) activeIdx = i;
+        }
+        if (activeIdx < 0) activeIdx = 0;
+
+        // Group words into crisp 5-word chunks
+        const CHUNK = 5;
+        const groupIdx = Math.floor(activeIdx / CHUNK);
+        const start = groupIdx * CHUNK;
+        const slice = words.slice(start, start + CHUNK);
+
+        captionLine.innerHTML = slice
+          .map((w, idx) => {
+            const globalIdx = start + idx;
+            const cls =
+              globalIdx === activeIdx
+                ? "cap-word active"
+                : globalIdx < activeIdx
+                ? "cap-word spoken"
+                : "cap-word";
+            return `<span class="${cls}">${esc(w.text)}</span>`;
+          })
+          .join("");
+      }
+
+      let currentFrame = 0;
+      let paused = params.get("paused") === "1";
+
+      window.__renderFrame = function (frame, fps, totalFrames) {
+        const safeFps = Math.max(1, Number(fps) || TIMELINE.fps || 30);
+        const safeTotal = Math.max(1, Number(totalFrames) || TIMELINE.totalFrames || 1600);
+        const f = Math.max(0, Math.min(safeTotal - 1, Number(frame) || 0));
+        currentFrame = f;
+
+        const t = f / safeFps;
+        const progress = f / Math.max(1, safeTotal - 1);
+        bottomFill.style.width = `${(progress * 100).toFixed(2)}%`;
+
+        const scenes = TIMELINE.scenes || [];
+        let scene = scenes[scenes.length - 1];
+        for (let i = 0; i < scenes.length; i++) {
+          if (t >= scenes[i].start && t < scenes[i].end) {
+            scene = scenes[i];
+            break;
+          }
+        }
+        if (!scene) return false;
+
+        const p = clamp01((t - scene.start) / Math.max(0.05, scene.duration || (scene.end - scene.start)));
+        svgRoot.innerHTML = renderSceneArt(scene, p, t);
+        renderCaption(scene, t);
+        return true;
+      };
+
+      window.__seekProgress = function (p) {
+        const total = TIMELINE.totalFrames || 1600;
+        const fps = TIMELINE.fps || 30;
+        const frame = Math.round(clamp01(p) * (total - 1));
+        window.__renderFrame(frame, fps, total);
+      };
+      window.__setPaused = function (val) {
+        paused = Boolean(val);
+      };
+      window.__getState = function () {
+        return {
+          frame: currentFrame,
+          totalFrames: TIMELINE.totalFrames || 1600,
+          fps: TIMELINE.fps || 30,
+          paused,
+        };
+      };
+
+      window.__sceneReady.then(() => {
+        const total = TIMELINE.totalFrames || 1600;
+        const fps = TIMELINE.fps || 30;
+        window.__renderFrame(0, fps, total);
+
+        if (!isHeadless) {
+          let last = performance.now();
+          let acc = 0;
+          function tick(now) {
+            const dt = Math.min(0.1, (now - last) / 1000);
+            last = now;
+            if (!paused) {
+              acc = (acc + dt) % (TIMELINE.totalDuration || total / fps);
+              const frame = Math.floor(acc * fps) % total;
+              window.__renderFrame(frame, fps, total);
+            } else {
+              acc = currentFrame / fps;
+            }
+            requestAnimationFrame(tick);
+          }
+          requestAnimationFrame(tick);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

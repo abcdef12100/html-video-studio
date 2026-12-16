@@ -1,0 +1,102 @@
+{
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "switch",
+      "text": "Bạn tắt đèn, kéo rèm, úp điện thoại rồi — nhưng sáng dậy vẫn mệt rã rời?",
+      "pause": 0.18,
+      "sfx": [
+        { "at": 0.15, "type": "switch_click" }
+      ]
+    },
+    {
+      "id": "tired",
+      "text": "Vì phòng tối, chưa chắc đôi mắt của bạn đã thực sự được tối đâu.",
+      "pause": 0.15,
+      "sfx": [
+        { "at": 0.10, "type": "low_battery" }
+      ]
+    },
+    {
+      "id": "eyelid_skin",
+      "text": "Da mí mắt mỏng nhất trên cơ thể — mỏng hơn rất nhiều so với da lưng hay bàn tay.",
+      "pause": 0.15,
+      "sfx": [
+        { "at": 0.05, "type": "whoosh" }
+      ]
+    },
+    {
+      "id": "eyeball_xray",
+      "text": "Khi nhắm mắt lại, ánh sáng mờ vẫn xuyên thẳng qua mí mắt vào võng mạc.",
+      "pause": 0.15,
+      "sfx": [
+        { "at": 0.20, "type": "beam_pulse" }
+      ]
+    },
+    {
+      "id": "culprits",
+      "text": "Từ ánh đèn đường lọt khe rèm, đèn wifi nhấp nháy, đến màn hình điện thoại bật sáng.",
+      "pause": 0.15,
+      "sfx": [
+        { "at": 0.20, "type": "ping_triple" }
+      ]
+    },
+    {
+      "id": "brain_wave",
+      "text": "Mỗi lần như vậy, não tưởng trời sắp sáng nên cắt vụn chu kỳ giấc ngủ sâu.",
+      "pause": 0.20,
+      "sfx": [
+        { "at": 0.40, "type": "warn_drop" }
+      ]
+    },
+    {
+      "id": "burnout",
+      "text": "Đêm nào cũng thế, ngủ đủ tám tiếng mà sáng ra đầu vẫn nặng, làm việc khó tập trung.",
+      "pause": 0.20,
+      "sfx": [
+        { "at": 0.10, "type": "low_battery" }
+      ]
+    },
+    {
+      "id": "cardiff_study",
+      "text": "Nghiên cứu Đại học Cardiff trên tám mươi chín người cho thấy: ngủ che kín sáng năm đêm liền giúp trí nhớ và phản xạ tốt hơn rõ rệt.",
+      "pause": 0.20,
+      "sfx": [
+        { "at": 0.10, "type": "chime_pop" }
+      ]
+    },
+    {
+      "id": "flat_mask_problem",
+      "text": "Nhưng bịt mắt phẳng thông thường lại đè thẳng lên mí, mắt đảo khi ngủ mơ rất dễ cấn.",
+      "pause": 0.18,
+      "sfx": [
+        { "at": 0.55, "type": "crunch_warn" }
+      ]
+    },
+    {
+      "id": "mask_3d_reveal",
+      "text": "Mặt nạ ngủ ba D bản nâng cấp thiết kế hai hốc mắt lõm sâu, chớp mắt thoải mái không hề chạm mi.",
+      "pause": 0.18,
+      "sfx": [
+        { "at": 0.10, "type": "sparkle" }
+      ]
+    },
+    {
+      "id": "nose_seal_comfort",
+      "text": "Đệm sống mũi uốn ôm khít chặn sạch tia sáng lọt từ dưới lên, dây đai êm nhẹ chỉnh vừa mọi cỡ đầu.",
+      "pause": 0.20,
+      "sfx": [
+        { "at": 0.30, "type": "shield_ding" }
+      ]
+    },
+    {
+      "id": "finale_cta",
+      "text": "Hóa ra bạn không thiếu ngủ, chỉ là mắt chưa từng được tối thật. Giá chỉ bằng một ly trà sữa — bấm giỏ hàng ngay nhé!",
+      "pause": 0.45,
+      "sfx": [
+        { "at": 0.20, "type": "success_fanfare" },
+        { "atRatio": 0.75, "type": "cart_pop" }
+      ]
+    }
+  ]
+}

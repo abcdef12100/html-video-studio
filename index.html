@@ -264,12 +264,36 @@
         <p>Zero npm install • Native CDP Đa Luồng • 3D Canvas 1080×1920 + Stereo 120 BPM • 100% Free GitHub Stack</p>
       </div>
       <div class="header-actions">
-        <a class="btn" href="./scene.html" target="_blank" rel="noopener">Mở Scene Toàn Màn Hình</a>
-        <a class="btn btn-primary" href="./demo-turbo.mp4" target="_blank" rel="noopener">Xem MP4 Trực Tiếp</a>
-        <a class="btn" href="./demo-turbo.mp4" download="demo-turbo.mp4">Tải MP4 Về Máy</a>
+        <a class="btn btn-primary" href="./cartoon-sleep-mask.mp4" target="_blank" rel="noopener">Xem Hoạt Hình MP4</a>
+        <a class="btn" href="./templates/sleep-mask-3d/scene.html" target="_blank" rel="noopener">Mở Cảnh Hoạt Hình</a>
+        <a class="btn" href="./cartoon-sleep-mask.mp4" download="cartoon-sleep-mask.mp4">Tải Hoạt Hình Về Máy</a>
         <a class="btn" href="https://github.com/abcdef12100/html-video-studio" target="_blank" rel="noopener">GitHub Repo</a>
       </div>
     </header>
+
+    <section class="card">
+      <div class="card-title">
+        <span>Hoạt Hình 2D Giải Thích + Bán Hàng (Mặt Nạ Ngủ 3D — 12 Cảnh)</span>
+        <span class="badge" id="cartoon-badge">1080×1920 • yuv420p • 48kHz AAC • Giọng HoaiMy</span>
+      </div>
+
+      <div class="media-split">
+        <div>
+          <video class="mp4-player" controls playsinline webkit-playsinline preload="metadata" poster="./cartoon-preview.jpg">
+            <source src="./cartoon-sleep-mask.mp4" type="video/mp4" />
+          </video>
+          <p class="meta-note" style="margin-top:8px;" id="cartoon-meta">
+            Video hoạt hình 2D thuần HTML/SVG + lồng tiếng nữ tiếng Việt + phụ đề nhảy chữ theo âm + SFX đồng bộ, dựng song song trên Matrix 4 máy GitHub.
+          </p>
+        </div>
+        <div>
+          <img class="storyboard" src="./cartoon-storyboard.jpg" alt="6-Scene Cartoon Storyboard" />
+          <p class="meta-note" style="margin-top:8px;">
+            Storyboard 3×2 trích tự động 6 cảnh đại diện trong 12 hồi hoạt hình (mở trang <a href="./templates/sleep-mask-3d/scene.html" target="_blank" rel="noopener" style="color:#67e8f9;">xem tương tác trực tiếp</a>).
+          </p>
+        </div>
+      </div>
+    </section>
 
     <div class="grid">
       <section class="card">
@@ -463,6 +487,24 @@
         metaEl.textContent = `Không tải được benchmark.json (${err.message}).`;
       }
     }
+    async function loadCartoonMetrics() {
+      const badgeEl = document.getElementById("cartoon-badge");
+      const metaEl = document.getElementById("cartoon-meta");
+      try {
+        const res = await fetch("./metrics-cartoon.json", { cache: "no-store" });
+        if (!res.ok) return;
+        const c = await res.json();
+        badgeEl.textContent = `${c.width}×${c.height} • ${Number(c.totalDuration).toFixed(1)}s • ${c.totalWorkers} Chrome Workers`;
+        metaEl.innerHTML =
+          `Render Matrix 4 máy (${c.totalWorkers} workers): <b>${(c.distributedRenderMs / 1000).toFixed(2)}s</b> ` +
+          `(<b>${c.effectiveFps} fps</b>) • Ghép âm thanh: ${(c.stitchMs / 1000).toFixed(2)}s • ` +
+          `Dung lượng: <b>${(c.outputBytes / (1024 * 1024)).toFixed(2)} MB</b> • ` +
+          `Giọng: <code>${c.voice}</code> (${c.rate})`;
+      } catch {
+        // Optional metrics
+      }
+    }
+    loadCartoonMetrics();
     loadBenchmark();
   </script>
 </body>

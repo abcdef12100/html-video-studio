@@ -1,8 +1,53 @@
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
+
+const MIME_TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".mjs": "application/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".svg": "image/svg+xml",
+  ".webp": "image/webp",
+};
+
+function startStaticServer(rootDir) {
+  const absRoot = path.resolve(rootDir);
+  const server = http.createServer((req, res) => {
+    try {
+      const reqUrl = new URL(req.url || "/", "http://127.0.0.1");
+      const relPath = decodeURIComponent(reqUrl.pathname).replace(/^\/+/, "");
+      const target = path.resolve(absRoot, relPath || "index.html");
+      if (!target.startsWith(absRoot + path.sep) && target !== absRoot) {
+        res.writeHead(403).end("Forbidden");
+        return;
+      }
+      if (!fs.existsSync(target) || fs.statSync(target).isDirectory()) {
+        res.writeHead(404).end("Not Found");
+        return;
+      }
+      const ext = path.extname(target).toLowerCase();
+      res.writeHead(200, { "Content-Type": MIME_TYPES[ext] || "application/octet-stream" });
+      fs.createReadStream(target).pipe(res);
+    } catch (err) {
+      res.writeHead(500).end(String(err));
+    }
+  });
+  return new Promise((resolve, reject) => {
+    server.on("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const addr = server.address();
+      resolve({ server, port: addr.port });
+    });
+  });
+}
 
 function parsePositiveNumber(val, fallback, name) {
   if (val === undefined || val === null || String(val).trim() === "") {
@@ -257,6 +302,18 @@ async function renderWorker(workerIdx, rangeStart, rangeEnd, cfg) {
     await cdp.send("Page.navigate", { url: cfg.sceneUrl });
     await loadDone;
 
+    await cdp.send("Runtime.evaluate", {
+      expression: `(async () => {
+        if (window.__sceneReady) await window.__sceneReady;
+        await Promise.all([...document.images].map((img) =>
+          img.complete ? Promise.resolve() : new Promise((r) => { img.onload = r; img.onerror = r; })
+        ));
+        return true;
+      })()`,
+      awaitPromise: true,
+      returnByValue: true,
+    });
+
     const hookCheck = await cdp.send("Runtime.evaluate", {
       expression: "typeof window.__renderFrame === 'function'",
       returnByValue: true,
@@ -373,9 +430,22 @@ async function main() {
 
   const width = Math.round(parsePositiveNumber(process.env.WIDTH, 1080, "WIDTH"));
   const height = Math.round(parsePositiveNumber(process.env.HEIGHT, 1920, "HEIGHT"));
-  const fps = Math.round(parsePositiveNumber(process.env.FPS, 30, "FPS"));
-  const duration = parsePositiveNumber(process.env.DURATION, 15, "DURATION");
-  const totalFrames = Math.max(1, Math.round(duration * fps));
+
+  const timelineFile = (process.env.TIMELINE_FILE || "").trim();
+  let timelineMeta = null;
+  if (timelineFile) {
+    const absTimeline = path.resolve(timelineFile);
+    if (!fs.existsSync(absTimeline)) {
+      throw new Error(`Missing TIMELINE_FILE: ${absTimeline}`);
+    }
+    timelineMeta = JSON.parse(fs.readFileSync(absTimeline, "utf8"));
+  }
+
+  const fps = Math.round(parsePositiveNumber(process.env.FPS || timelineMeta?.fps, 30, "FPS"));
+  const duration = parsePositiveNumber(process.env.DURATION || timelineMeta?.totalDuration, 15, "DURATION");
+  const totalFrames = timelineMeta?.totalFrames
+    ? Math.max(1, Math.round(Number(timelineMeta.totalFrames)))
+    : Math.max(1, Math.round(duration * fps));
   const midFrame = Math.floor(totalFrames / 2);
 
   const shardTotal = Math.round(parsePositiveNumber(process.env.SHARD_TOTAL, 1, "SHARD_TOTAL"));
@@ -402,11 +472,13 @@ async function main() {
   const subtitle = process.env.SUBTITLE || "";
   const chromePath = findChromePath();
 
-  const scenePath = path.resolve("scene.html");
+  const sceneRel = (process.env.SCENE_FILE || "scene.html").replace(/^\/+/, "");
+  const scenePath = path.resolve(sceneRel);
   if (!fs.existsSync(scenePath)) {
     throw new Error(`Missing scene file: ${scenePath}`);
   }
 
+  const { server, port } = await startStaticServer(process.cwd());
   const query = new URLSearchParams({
     headless: "1",
     dur: String(duration),
@@ -414,7 +486,7 @@ async function main() {
   });
   if (title.trim()) query.set("title", title.trim());
   if (subtitle.trim()) query.set("subtitle", subtitle.trim());
-  const sceneUrl = `file://${scenePath}?${query.toString()}`;
+  const sceneUrl = `http://127.0.0.1:${port}/${sceneRel}?${query.toString()}`;
 
   // Compute shard slice
   const shardStart = Math.floor((shardIndex * totalFrames) / shardTotal);
@@ -456,7 +528,12 @@ async function main() {
   }
 
   const renderStartMs = Date.now();
-  const chunkFiles = (await Promise.all(workerPromises)).filter(Boolean);
+  let chunkFiles;
+  try {
+    chunkFiles = (await Promise.all(workerPromises)).filter(Boolean);
+  } finally {
+    server.close();
+  }
   const renderMs = Date.now() - renderStartMs;
 
   if (chunkFiles.length === 0) {

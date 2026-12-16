@@ -4,6 +4,8 @@ _site/
 *.wav
 preview.*
 storyboard.*
+cartoon-*.*
+timeline.json
 benchmark.json
 metrics-*.json
 concat.txt
