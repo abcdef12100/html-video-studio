@@ -342,10 +342,18 @@ async function renderWorker(workerIdx, rangeStart, rangeEnd, cfg) {
     return chunkFile;
   } finally {
     if (cdp) cdp.close();
-    if (chromeProc && !chromeProc.killed) {
+    if (chromeProc && chromeProc.exitCode === null) {
       chromeProc.kill("SIGKILL");
+      await Promise.race([
+        once(chromeProc, "exit").catch(() => {}),
+        new Promise((r) => setTimeout(r, 800)),
+      ]);
     }
-    fs.rmSync(tmpDir, { recursive: true, force: true });
+    try {
+      fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    } catch {
+      // Ignore transient temp-dir lock errors after Chrome exit on ephemeral runners
+    }
   }
 }
 
