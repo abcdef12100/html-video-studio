@@ -1,0 +1,10 @@
+*
+!*.py
+!README.md
+!requirements.txt
+!pauses.json
+!script.json
+!run.sh
+!.gitignore
+!vieneu-worker/
+!vieneu-worker/sample.json

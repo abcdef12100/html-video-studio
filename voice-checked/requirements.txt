@@ -1,0 +1,14 @@
+vieneu==3.8.7
+tokenizers==0.22.2
+imageio-ffmpeg==0.6.0
+numpy==2.5.5
+onnxruntime==1.32.0
+onnx==1.23.2
+sherpa-onnx==2.0.4
+soundfile==0.14.0
+soxr==1.2.0
+huggingface-hub==1.33.0
+faster-whisper==1.2.1
+ctranslate2==4.9.3
+av==19.1.0
+sea-g2p==0.11.0
